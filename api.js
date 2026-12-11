@@ -1,3 +1,8 @@
+// Selalu pakai HTTPS (link anggota dibuat dari alamat halaman ini)
+if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+  location.replace('https://' + location.host + location.pathname + location.search + location.hash);
+}
+
 // Panggilan ke backend Google Apps Script
 async function api(action, payload) {
   const url = (window.APP_CONFIG || {}).API_URL || '';
