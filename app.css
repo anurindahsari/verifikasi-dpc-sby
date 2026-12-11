@@ -186,3 +186,8 @@ table.rekap td.pct{font-weight:700}
 .ktag.belum{background:#FFF1E0;color:#B45309}
 .ktag.sudah{background:#E7F6EC;color:#15803D}
 .kurang{font-size:13px;color:var(--red);font-weight:600;margin-top:4px}
+
+.aulist{display:grid;gap:8px;margin-top:8px}
+.aurow{display:grid;grid-template-columns:1fr 70px 190px;gap:10px;align-items:center}
+.aurow input{margin:0;text-align:center}
+@media (max-width:560px){.aurow{grid-template-columns:1fr 60px}.aurow [data-hasil]{grid-column:1/-1}}

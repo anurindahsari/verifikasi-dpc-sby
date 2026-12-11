@@ -390,6 +390,58 @@
     finally { $('b-bagi-ok').disabled = false; }
   });
 
+  /* ---------- bagi semua kontak otomatis (per nomor WA, berbobot) ---------- */
+  function rencanaAuto() {
+    const cakup = document.querySelector('input[name=au-cakup]:checked').value;
+    const porsi = [...$('au-list').querySelectorAll('input')].map(x => ({ id: Number(x.dataset.id), nama: x.dataset.nama, w: Math.max(0, Number(String(x.value).replace(',', '.')) || 0) }))
+      .filter(a => a.w > 0);
+    const grup = {};
+    S.rows.forEach(r => { const k = r.wa ? 'w' + r.wa : 'r' + r.id; (grup[k] = grup[k] || []).push(r); });
+    const kontak = Object.values(grup).filter(g => !g.some(sudahKirim) && (cakup === 'semua' || !g.some(r => r.pjId)));
+    // urut per kota lalu bidang agar rapi; dibagi ke admin dengan beban/porsi terkecil
+    kontak.sort((a, b) => (a[0].kota || '').localeCompare(b[0].kota || '') || (a[0].bidang || '').localeCompare(b[0].bidang || '') || a[0].id - b[0].id);
+    const beban = {}; porsi.forEach(a => { beban[a.id] = { k: 0, b: 0 }; });
+    const pairs = [];
+    if (porsi.length) kontak.forEach(g => {
+      let best = porsi[0];
+      porsi.forEach(a => { if ((beban[a.id].k + 1) / a.w < (beban[best.id].k + 1) / best.w - 1e-9) best = a; });
+      beban[best.id].k++; beban[best.id].b += g.length;
+      g.forEach(r => pairs.push([r.id, best.id]));
+    });
+    return { porsi, kontak, beban, pairs };
+  }
+  function infoAuto() {
+    const p = rencanaAuto();
+    $('au-list').querySelectorAll('[data-hasil]').forEach(el => {
+      const x = p.beban[el.dataset.hasil];
+      el.textContent = x ? '± ' + x.k + ' kontak (' + x.b + ' badan usaha)' : '—';
+    });
+    $('au-info').textContent = p.kontak.length + ' kontak akan dibagi.';
+  }
+  $('b-auto').addEventListener('click', () => {
+    $('au-list').innerHTML = S.adminsMini.map(a =>
+      '<div class="aurow"><span><b>' + esc(a.nama) + '</b>' + (a.peran === 'Admin' ? '' : ' <span class="meta">super admin</span>') + '</span>' +
+      '<input type="text" inputmode="decimal" data-id="' + a.id + '" data-nama="' + esc(a.nama) + '" value="' + (/arinta/i.test(a.nama) ? '0,5' : '1') + '" aria-label="Porsi ' + esc(a.nama) + '">' +
+      '<span class="meta" data-hasil="' + a.id + '"></span></div>').join('');
+    err('auto-err'); infoAuto(); modal('m-auto', true);
+  });
+  $('f-auto').addEventListener('input', infoAuto);
+  $('f-auto').addEventListener('change', infoAuto);
+  $('f-auto').addEventListener('submit', async e => {
+    e.preventDefault(); err('auto-err');
+    const p = rencanaAuto();
+    if (!p.porsi.length) { err('auto-err', 'Isi porsi minimal satu admin.'); return; }
+    if (!p.pairs.length) { err('auto-err', 'Tidak ada kontak yang perlu dibagi.'); return; }
+    $('b-auto-ok').disabled = true;
+    try {
+      await api('admin.assign', { kode: S.kode, pairs: p.pairs });
+      modal('m-auto', false);
+      toast('Tersimpan: ' + p.porsi.map(a => a.nama + ' ' + p.beban[a.id].k + ' kontak').join(', '));
+      await reload(true);
+    } catch (ex) { err('auto-err', ex.message); }
+    finally { $('b-auto-ok').disabled = false; }
+  });
+
   /* ---------- tab ---------- */
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));

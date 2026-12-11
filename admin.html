@@ -57,6 +57,7 @@
     <label class="chk"><input type="checkbox" id="sel-all"> Pilih semua yang tampil</label>
     <span id="sel-n" class="count" style="margin:0">0 dipilih</span>
     <button id="b-bagi" class="btn btn-sm btn-primary" type="button" disabled>Bagikan ke admin…</button>
+    <button id="b-auto" class="btn btn-sm btn-ghost" type="button">Bagi semua kontak otomatis…</button>
   </div>
   <p class="count" id="count"></p>
   <div class="list" id="list"></div>
@@ -121,6 +122,24 @@
     <div class="foot">
       <button type="button" class="btn btn-ghost" data-close>Batal</button>
       <button type="submit" class="btn btn-primary" id="b-bagi-ok">Simpan pembagian</button>
+    </div>
+  </form>
+</div>
+
+<!-- modal: bagi semua kontak otomatis -->
+<div id="m-auto" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="m-auto-h">
+  <form class="box" id="f-auto">
+    <h2 id="m-auto-h">Bagi semua kontak otomatis</h2>
+    <p class="lead">Dibagi per nomor WA (1 nomor = 1 pesan), jadi badan usaha dengan nomor yang sama selalu ke admin yang sama. Kontak yang <b>sudah dikirimi pesan</b> tetap dipegang pengirimnya.</p>
+    <label class="chk" style="margin-top:14px"><input type="radio" name="au-cakup" value="semua" checked> Semua kontak yang belum dikirim (pembagian lama diganti)</label>
+    <label class="chk" style="margin-top:8px"><input type="radio" name="au-cakup" value="kosong"> Hanya kontak yang belum dipegang siapa pun</label>
+    <p class="hint" style="margin-top:14px">Porsi tiap admin: 1 = bagian normal, 0,5 = setengahnya, 0 = tidak diberi.</p>
+    <div id="au-list" class="aulist"></div>
+    <p class="hint" id="au-info"></p>
+    <div id="auto-err" class="alert alert-err hidden" role="alert"></div>
+    <div class="foot">
+      <button type="button" class="btn btn-ghost" data-close>Batal</button>
+      <button type="submit" class="btn btn-primary" id="b-auto-ok">Bagi sekarang</button>
     </div>
   </form>
 </div>
