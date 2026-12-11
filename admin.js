@@ -7,8 +7,7 @@
   const STATUS = [
     ['Semua', 'Semua data', ''],
     ['Belum dikirim', 'Belum dikirim', 'b-belum'],
-    ['Terkirim', 'Terkirim, belum dibuka', 'b-kirim'],
-    ['Dibuka', 'Dibuka, belum dijawab', 'b-buka'],
+    ['Terkirim', 'Terkirim', 'b-kirim'],
     ['Dikonfirmasi', 'Dikonfirmasi benar', 'b-benar'],
     ['Ada koreksi', 'Perlu ditinjau', 'b-koreksi'],
     ['Disetujui', 'Koreksi disetujui', 'b-setuju'],
@@ -42,11 +41,18 @@
     return tpl.replace(/\{nama\}/g, nama).replace(/\{usaha\}/g, r.usaha)
       .replace(/\{link\}/g, siteBase() + '/?t=' + r.token).replace(/\{batas\}/g, S.settings.batas);
   }
-  const perluPengingat = r => r.status === 'Terkirim' || r.status === 'Dibuka';
+  const perluPengingat = r => r.status === 'Terkirim';
   const pesan = r => isiPesan(perluPengingat(r) ? S.settings.pengingat : S.settings.template, r);
 
   /* ---------- login ---------- */
   function terima(r) {
+    // "Dibuka" tidak ditampilkan terpisah: cukup "Terkirim"
+    r.rows.forEach(x => { if (x.status === 'Dibuka') x.status = 'Terkirim'; });
+    if (r.ringkasan && r.ringkasan.status) {
+      const st = r.ringkasan.status;
+      st['Terkirim'] = (st['Terkirim'] || 0) + (st['Dibuka'] || 0); delete st['Dibuka'];
+    }
+    (r.rekap || []).forEach(x => { x.terkirim = (x.belumDibuka || 0) + (x.dibuka || 0); });
     S.rows = r.rows; S.settings = r.settings; S.me = r.me; S.rekap = r.rekap || [];
     S.ringkasan = r.ringkasan; S.adminsMini = r.admins || [];
     const ada = new Set(S.rows.map(x => x.id));
@@ -368,7 +374,7 @@
       '<span style="color:var(--green)">■</span> merespons · <span style="color:#9DB4F0">■</span> dikirim, belum merespons';
     const kotak = [
       ['Total badan usaha', g.total], ['Belum dibagi ke admin', g.belumDibagi], ['Nomor WA kosong', g.nomorKosong],
-      ['Belum dikirim', st['Belum dikirim'] || 0], ['Terkirim, belum dibuka', st['Terkirim'] || 0], ['Dibuka, belum dijawab', st['Dibuka'] || 0],
+      ['Belum dikirim', st['Belum dikirim'] || 0], ['Terkirim', st['Terkirim'] || 0],
       ['Dikonfirmasi benar', (st['Dikonfirmasi'] || 0)], ['Koreksi menunggu', st['Ada koreksi'] || 0], ['Koreksi disetujui', st['Disetujui'] || 0]
     ];
     $('pg-stats').innerHTML = kotak.map(([l, n]) => '<div class="stat" style="cursor:default"><b>' + n + '</b><span>' + l + '</span></div>').join('');
@@ -378,7 +384,7 @@
 
     const R = S.rekap;
     const kol = [['dataDipegang', 'Data dipegang'], ['belumDikirim', 'Belum dikirim'], ['kirim', 'WA dikirim'], ['kirimHariIni', 'Hari ini'],
-      ['pengingat', 'Pengingat / ulang'], ['belumDibuka', 'Belum dibuka'], ['dibuka', 'Dibuka, belum jawab'], ['benar', 'Konfirmasi benar'],
+      ['pengingat', 'Pengingat / ulang'], ['terkirim', 'Terkirim'], ['benar', 'Konfirmasi benar'],
       ['koreksi', 'Koreksi menunggu'], ['disetujui', 'Koreksi disetujui'], ['dijawab', 'Total respons'], ['__pct', '% respons'], ['diproses', 'Koreksi ditinjau']];
     const tot = R.reduce((t, x) => { kol.forEach(([k]) => { if (k !== '__pct') t[k] = (t[k] || 0) + (x[k] || 0); }); return t; }, {});
     const baris = (nama, x, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + nama + '</td>' +
