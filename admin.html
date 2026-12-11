@@ -47,7 +47,8 @@
   <div class="toolbar">
     <input id="q" type="search" placeholder="Cari badan usaha, nama, nomor, atau no. SPBU" aria-label="Cari">
     <select id="f-bidang" aria-label="Bidang usaha"><option value="">Semua bidang</option></select>
-    <select id="f-pj" class="hidden" aria-label="Penanggung jawab"></select>
+    <select id="f-kota" aria-label="Kota/kabupaten"><option value="">Semua kota/kab.</option></select>
+    <select id="f-pj" aria-label="Penanggung jawab"></select>
     <button id="b-next" class="btn btn-wa" type="button">Kirim WA berikutnya</button>
     <button id="b-setting" class="btn btn-ghost hidden" type="button">Atur pesan WA</button>
     <button id="b-reload" class="btn btn-ghost" type="button">Muat ulang</button>
@@ -74,8 +75,12 @@
       <div class="tscroll"><table class="rekap" id="t-bidang" style="min-width:560px"></table></div>
     </div>
     <div class="card">
+      <h2 style="font-size:20px">Per kota/kabupaten</h2>
+      <div class="tscroll"><table class="rekap" id="t-kota" style="min-width:560px"></table></div>
+    </div>
+    <div class="card">
       <h2 style="font-size:20px">Per admin</h2>
-      <p class="lead">Dihitung dari data yang dibagikan ke tiap admin. “WA dikirim” termasuk pengingat dan kirim ulang.</p>
+      <p class="lead">Dihitung dari data yang dipegang tiap admin (dibagikan, atau yang pertama kali ia kirimi WA). “WA dikirim” termasuk pengingat dan kirim ulang.</p>
       <div class="tscroll"><table class="rekap" id="rekap"></table></div>
     </div>
   </section>
@@ -90,7 +95,7 @@
         <div><label for="a-peran">Peran</label><select id="a-peran"><option>Admin</option><option>Super admin</option></select></div>
         <div class="addbtn"><button class="btn btn-primary btn-block" id="b-add" type="submit">Buat kode akses</button></div>
       </form>
-      <p class="hint"><b>Admin</b> hanya melihat data yang dibagikan kepadanya (kirim WA, ubah penerima, tinjau koreksi) dan ringkasan progres. <b>Super admin</b> melihat semua data, membagi data, mengatur pesan WA, dan mengelola admin.</p>
+      <p class="hint"><b>Admin</b> bisa mengirim WA ke data yang belum dipegang siapa pun atau bagiannya sendiri, ubah penerima, tinjau koreksi, dan melihat ringkasan. <b>Super admin</b> juga bisa membagi data, mengatur pesan WA, dan mengelola admin.</p>
       <div id="add-err" class="alert alert-err hidden" role="alert"></div>
     </div>
     <div class="card">
@@ -105,7 +110,7 @@
 <div id="m-bagi" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="m-bagi-h">
   <form class="box" id="f-bagi">
     <h2 id="m-bagi-h">Bagikan <span id="bg-n"></span> data</h2>
-    <p class="lead">Admin hanya bisa melihat dan mengirim WA untuk data yang dibagikan kepadanya.</p>
+    <p class="lead">Data yang dibagikan hanya bisa dikirimi WA oleh admin tersebut. Data yang tidak dibagi bisa dikirim admin mana saja, lalu otomatis menjadi bagian si pengirim.</p>
     <label class="chk" style="margin-top:16px"><input type="radio" name="bg-mode" value="satu" checked> Semua ke satu admin</label>
     <select id="bg-satu" style="margin-top:6px"></select>
     <label class="chk" style="margin-top:16px"><input type="radio" name="bg-mode" value="rata"> Bagi rata ke beberapa admin</label>

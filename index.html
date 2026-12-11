@@ -35,10 +35,22 @@
     </form>
   </section>
 
+  <!-- daftar badan usaha (satu nomor bisa untuk beberapa badan usaha) -->
+  <section id="v-list" class="hidden">
+    <div class="card">
+      <span class="eyebrow">BADAN USAHA ANDA</span>
+      <h1 style="font-size:22px" id="l-judul"></h1>
+      <p class="lead" id="l-lead">Mohon cek data setiap badan usaha di bawah ini satu per satu.</p>
+      <div id="l-prog" class="alert alert-info"></div>
+      <div class="usaha-list" id="l-items"></div>
+    </div>
+  </section>
+
   <!-- data -->
   <section id="v-data" class="hidden">
     <div class="card">
       <span class="eyebrow">DATA TERDAFTAR</span>
+      <button type="button" class="back hidden" id="b-kembali">← Kembali ke daftar badan usaha</button>
       <h1 style="font-size:22px" id="d-usaha-h"></h1>
       <p class="lead" id="d-bidang"></p>
       <div id="d-status" class="alert hidden"></div>
@@ -83,7 +95,10 @@
     <div class="ic">✓</div>
     <h1 style="font-size:22px" id="done-h">Terima kasih</h1>
     <p class="lead" id="done-p"></p>
-    <div class="actions"><button class="btn btn-ghost btn-block" id="b-lihat" type="button">Lihat data saya lagi</button></div>
+    <div class="actions">
+      <button class="btn btn-primary btn-block hidden" id="b-lanjut" type="button">Cek badan usaha berikutnya</button>
+      <button class="btn btn-ghost btn-block" id="b-lihat" type="button">Lihat data saya lagi</button>
+    </div>
   </section>
 
   <div id="loading" class="spinner hidden" aria-label="Memuat"></div>

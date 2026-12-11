@@ -162,3 +162,19 @@ table.rekap td.pct{font-weight:700}
   #who{font-size:12px !important;line-height:1.25;max-width:96px;text-align:right}
   #b-keluar{padding:6px 10px;min-height:32px}
 }
+
+.row.lain{background:#F7F8FB;padding:10px 16px}
+.row.lain h3{font-size:15px;color:#3B4663}
+.grp{display:inline-block;font-size:12px;font-weight:600;color:#7A5A00;background:var(--yellow-soft);border-radius:6px;padding:2px 8px;margin-top:6px}
+.sent{font-size:13px;color:var(--green);font-weight:600}
+
+.usaha-list{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.usaha{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1.5px solid var(--line);border-radius:12px;padding:14px;background:#fff;text-align:left;cursor:pointer;width:100%}
+.usaha:hover{border-color:#C5CCDD}
+.usaha b{display:block;font-size:15px}
+.usaha .meta{font-size:13px;color:var(--muted)}
+.usaha .go{flex:none;font-weight:600;color:var(--blue);font-size:14px}
+.back{background:none;border:0;color:var(--blue);font-weight:600;padding:0;margin:0 0 12px;cursor:pointer;font-size:14px}
+.usaha .txt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+.usaha .meta{display:block}
+.usaha .badge{margin:4px 0 0}
