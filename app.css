@@ -188,6 +188,13 @@ table.rekap td.pct{font-weight:700}
 .kurang{font-size:13px;color:var(--red);font-weight:600;margin-top:4px}
 
 .aulist{display:grid;gap:8px;margin-top:8px}
-.aurow{display:grid;grid-template-columns:1fr 70px 190px;gap:10px;align-items:center}
-.aurow input{margin:0;text-align:center}
-@media (max-width:560px){.aurow{grid-template-columns:1fr 60px}.aurow [data-hasil]{grid-column:1/-1}}
+.aurow{display:grid;grid-template-columns:minmax(0,1fr) 72px minmax(0,190px);gap:10px;align-items:center}
+.aurow input{margin:0;text-align:center;width:72px;min-width:0;box-sizing:border-box}
+@media (max-width:560px){.aurow{grid-template-columns:minmax(0,1fr) 64px;gap:4px 10px}.aurow input{width:64px}.aurow [data-hasil]{grid-column:1/-1;margin-top:-2px}}
+#m-auto .foot{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom));background:#fff;margin:16px -22px -22px;padding:12px 22px 18px;border-top:1px solid var(--line)}
+
+/* HP: cegah halaman melebar & tombol modal tertutup bilah browser */
+select{max-width:100%;min-width:0;text-overflow:ellipsis}
+.toolbar > *{min-width:0}
+.tabs{overflow-x:auto;scrollbar-width:none}
+.modal .box{max-height:88vh;max-height:88dvh;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
