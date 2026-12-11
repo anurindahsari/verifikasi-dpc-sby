@@ -12,8 +12,13 @@
     ['Ada koreksi', 'Perlu ditinjau', 'b-koreksi'],
     ['Disetujui', 'Koreksi disetujui', 'b-setuju'],
     ['Ditolak', 'Koreksi ditolak', 'b-tolak'],
-    ['Nomor kosong', 'Nomor WA kosong', 'b-tolak']
+    ['Nomor kosong', 'Nomor WA kosong', 'b-tolak'],
+    ['Tidak lengkap', 'Data tidak lengkap', 'b-tolak']
   ];
+  const sudahKirim = r => !!r.dikirimOleh || r.status !== 'Belum dikirim';
+  const kurang = r => r.kurang || [];
+  // status "Belum dikirim"/"Terkirim" sudah terwakili tanda kirim, jadi badge hanya untuk status jawaban
+  const stBadge = r => ['Belum dikirim', 'Terkirim'].indexOf(r.status) >= 0 ? '' : '<span class="badge ' + badgeCls(r.status) + '">' + esc(r.status) + '</span>';
   const DIJAWAB = ['Dikonfirmasi', 'Ada koreksi', 'Disetujui', 'Ditolak'];
   const badgeCls = s => (STATUS.find(x => x[0] === s) || [0, 0, 'b-belum'])[2];
   const siteBase = () => new URL('./', location.href).href.replace(/\/$/, '');
@@ -125,6 +130,7 @@
   function cocok(r) {
     if (!lolosDasar(r)) return false;
     if (S.filter === 'Nomor kosong') { if (r.lain || r.wa) return false; }
+    else if (S.filter === 'Tidak lengkap') { if (!kurang(r).length) return false; }
     else if (S.filter !== 'Semua' && r.status !== S.filter) return false;
     if (S.q) {
       const hay = [r.usaha, r.nama, r.wa, lokal(r.wa), r.spbu, r.spbu.replace(/\D/g, ''), r.alamat, r.email, r.pj, r.kota].join(' ').toLowerCase();
@@ -134,7 +140,7 @@
   }
   function hitungStatus(rows) {
     const o = {};
-    STATUS.forEach(([k]) => { o[k] = k === 'Semua' ? rows.length : k === 'Nomor kosong' ? rows.filter(r => !r.lain && !r.wa).length : rows.filter(r => r.status === k).length; });
+    STATUS.forEach(([k]) => { o[k] = k === 'Semua' ? rows.length : k === 'Nomor kosong' ? rows.filter(r => !r.lain && !r.wa).length : k === 'Tidak lengkap' ? rows.filter(r => kurang(r).length).length : rows.filter(r => r.status === k).length; });
     return o;
   }
   function renderStats() {
@@ -142,7 +148,12 @@
     $('stats').innerHTML = STATUS.map(([k, label]) =>
       '<button type="button" class="stat' + (S.filter === k ? ' on' : '') + '" data-f="' + esc(k) + '"><b>' + n[k] + '</b><span>' + esc(label) + '</span></button>').join('');
   }
-  function tampil() { return S.rows.filter(cocok); }
+  // yang belum ada yang mengirimi pesan selalu di atas; yang sudah turun ke bawah
+  function tampil() {
+    return S.rows.filter(cocok).map((r, i) => [r, i])
+      .sort((a, b) => (sudahKirim(a[0]) - sudahKirim(b[0])) || (!!a[0].lain - !!b[0].lain) || (a[1] - b[1]))
+      .map(x => x[0]);
+  }
   function render() {
     renderStats();
     const list = tampil();
@@ -152,23 +163,28 @@
     $('list').innerHTML = list.slice(0, S.limit).map(r => {
       const meta = esc([r.bidang, r.kota, r.spbu ? 'No. SPBU ' + r.spbu : ''].filter(Boolean).join(' · '));
       const pjTag = r.pj ? '<span class="pj">' + esc(r.pj === S.me.nama ? 'Saya' : r.pj) + '</span>' : '<span class="pj none">Belum dipegang</span>';
-      const kirimInfo = r.dikirimOleh ? '<div class="sent">✓ Sudah dikirim oleh ' + esc(r.dikirimOleh === S.me.nama ? 'Anda' : r.dikirimOleh) +
-        (r.dikirim ? ' · terakhir ' + esc(r.dikirim) + (hariLalu(r.dikirim) ? ' (' + esc(hariLalu(r.dikirim)) + ')' : '') : '') + '</div>' : '';
+      const oleh = r.dikirimOleh ? (r.dikirimOleh === S.me.nama ? 'Anda' : r.dikirimOleh) : '';
+      const kirimInfo = sudahKirim(r)
+        ? '<div class="ktag sudah">✓ SUDAH DIKIRIM' + (oleh ? ' oleh ' + esc(oleh) : '') +
+          (r.dikirim ? ' · ' + esc(r.dikirim) + (hariLalu(r.dikirim) ? ' (' + esc(hariLalu(r.dikirim)) + ')' : '') : '') + '</div>'
+        : '<div class="ktag belum">● BELUM ADA YANG MENGIRIM</div>';
+      const kr = kurang(r).length ? '<div class="kurang">Data belum lengkap: ' + esc(kurang(r).join(', ')) + '</div>' : '';
+      const rowCls = sudahKirim(r) ? ' k-sudah' : ' k-belum';
       if (r.lain) {
-        return '<div class="row lain" data-id="' + r.id + '"><div><h3>' + esc(r.usaha) + '<span class="badge ' + badgeCls(r.status) + '">' + esc(r.status) + '</span>' + pjTag + '</h3>' +
-          '<div class="meta">' + meta + '</div>' + kirimInfo + '</div><div class="btns"><span class="meta">Dipegang ' + esc(r.pj) + '</span></div></div>';
+        return '<div class="row lain' + rowCls + '" data-id="' + r.id + '"><div>' + kirimInfo + '<h3>' + esc(r.usaha) + stBadge(r) + pjTag + '</h3>' +
+          '<div class="meta">' + meta + '</div>' + kr + '</div><div class="btns"><span class="meta">Dipegang ' + esc(r.pj) + '</span></div></div>';
       }
       const info = [];
       if (r.dijawab) info.push('Dijawab ' + r.dijawab);
       if (r.diproses) info.push((r.status === 'Ditolak' ? 'Ditolak ' : 'Disetujui ') + r.diproses + (r.diprosesOleh ? ' oleh ' + r.diprosesOleh : ''));
       const labelWa = r.status === 'Belum dikirim' ? 'Kirim WA' : perluPengingat(r) ? 'Kirim pengingat' : 'Kirim ulang WA';
       const grp = r.grup ? '<div class="grp">Nomor ini terdaftar untuk ' + r.grup.length + ' badan usaha · 1 pesan untuk semua</div>' : '';
-      const isi = '<div><h3>' + esc(r.usaha) + '<span class="badge ' + badgeCls(r.status) + '">' + esc(r.status) + '</span>' + pjTag + '</h3>' +
+      const isi = '<div>' + kirimInfo + '<h3>' + esc(r.usaha) + stBadge(r) + pjTag + '</h3>' +
         '<div class="meta">' + meta + '</div>' +
         '<div class="who">' + (r.nama ? esc(r.nama) : '<span style="color:var(--muted)">Nama penerima kosong</span>') + ' · ' +
-        (r.wa ? esc(fmtHp(r.wa)) : '<span class="bad">Nomor WA kosong</span>') + '</div>' + grp + kirimInfo +
+        (r.wa ? esc(fmtHp(r.wa)) : '<span class="bad">Nomor WA kosong</span>') + '</div>' + grp + kr +
         (info.length ? '<div class="meta">' + esc(info.join(' · ')) + '</div>' : '') + '</div>';
-      return '<div class="row' + (S.sel.has(r.id) ? ' sel' : '') + '" data-id="' + r.id + '">' +
+      return '<div class="row' + rowCls + (S.sel.has(r.id) ? ' sel' : '') + '" data-id="' + r.id + '">' +
         (sup() ? '<label class="pick"><input type="checkbox" data-a="sel"' + (S.sel.has(r.id) ? ' checked' : '') + ' aria-label="Pilih ' + esc(r.usaha) + '">' + isi + '</label>' : isi) +
         '<div class="btns">' +
         (r.status === 'Ada koreksi' ? '<button class="btn btn-sm btn-yellow" data-a="review">Tinjau koreksi</button>' : '') +

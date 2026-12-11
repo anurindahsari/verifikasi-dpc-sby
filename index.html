@@ -23,16 +23,11 @@
     <p class="lead">Mohon buka halaman ini melalui tautan yang dikirim ke WhatsApp Anda.</p>
   </section>
 
-  <!-- PIN -->
-  <section id="v-pin" class="card hidden">
-    <span class="eyebrow">VALIDASI DATA</span>
-    <h1 style="font-size:22px">Masukkan 4 digit terakhir nomor WhatsApp Anda</h1>
-    <p class="lead">Nomor yang menerima tautan ini. Contoh: nomor 0812 3456 <b>7890</b> → ketik <b>7890</b>.</p>
-    <form id="f-pin" autocomplete="off">
-      <input id="pin" class="pin" type="tel" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" aria-label="4 digit terakhir nomor WhatsApp" required>
-      <div id="pin-err" class="alert alert-err hidden" role="alert"></div>
-      <div class="actions"><button class="btn btn-primary btn-block" id="b-pin" type="submit">Buka data saya</button></div>
-    </form>
+  <!-- gagal membuka -->
+  <section id="v-gagal" class="card hidden">
+    <h1 style="font-size:22px">Data belum bisa dibuka</h1>
+    <p class="lead" id="gagal-p"></p>
+    <div class="actions"><button class="btn btn-primary btn-block" id="b-ulang" type="button">Coba lagi</button></div>
   </section>
 
   <!-- daftar badan usaha (satu nomor bisa untuk beberapa badan usaha) -->

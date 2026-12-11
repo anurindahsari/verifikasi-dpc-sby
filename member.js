@@ -1,9 +1,8 @@
 (function () {
   const token = new URLSearchParams(location.search).get('t') || '';
-  let pin4 = '';
   let grup = [];      // semua badan usaha yang terdaftar dengan nomor WA ini
   let data = null;    // badan usaha yang sedang dicek
-  const views = ['v-notoken', 'v-pin', 'v-list', 'v-data', 'v-edit', 'v-done'];
+  const views = ['v-notoken', 'v-gagal', 'v-list', 'v-data', 'v-edit', 'v-done'];
 
   function view(id) {
     views.forEach(v => show(v, v === id));
@@ -96,41 +95,29 @@
   $('b-lanjut').addEventListener('click', () => { data = grup.find(g => !sudah(g)); if (data) renderData(); else renderList(); });
   $('b-lihat').addEventListener('click', () => banyak() ? renderList() : renderData());
 
-  /* ---------- buka dengan 4 digit ---------- */
+  /* ---------- buka langsung dari link ---------- */
   async function open() {
-    err('pin-err');
+    view(null);
     loading(true);
-    $('b-pin').disabled = true;
     try {
-      const r = await api('member.open', { t: token, pin4: pin4 });
+      const r = await api('member.open', { t: token });
       grup = r.grup && r.grup.length ? r.grup : [r.data];
       data = r.data;
-      try { sessionStorage.setItem('pin_' + token, pin4); } catch (e) {}
       if (banyak()) renderList(); else renderData();
     } catch (e) {
-      try { sessionStorage.removeItem('pin_' + token); } catch (x) {}
-      view('v-pin');
-      err('pin-err', e.message);
+      $('gagal-p').textContent = e.message;
+      view('v-gagal');
     } finally {
       loading(false);
-      $('b-pin').disabled = false;
     }
   }
-
-  $('f-pin').addEventListener('submit', e => {
-    e.preventDefault();
-    const v = $('pin').value.replace(/\D/g, '');
-    if (v.length !== 4) { err('pin-err', 'Masukkan tepat 4 angka.'); return; }
-    pin4 = v;
-    open();
-  });
-  $('pin').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
+  $('b-ulang').addEventListener('click', open);
 
   $('b-benar').addEventListener('click', async () => {
     err('data-err');
     $('b-benar').disabled = $('b-perbaiki').disabled = true;
     try {
-      terima(await api('member.confirm', { t: token, pin4: pin4, id: data.id }));
+      terima(await api('member.confirm', { t: token, id: data.id }));
       selesai('Terima kasih, data sudah dikonfirmasi', 'Konfirmasi untuk ' + (data.usaha || 'badan usaha ini') + ' sudah kami terima.');
     } catch (e) {
       err('data-err', e.message);
@@ -163,7 +150,7 @@
     err('edit-err');
     $('b-kirim').disabled = true;
     try {
-      terima(await api('member.correct', { t: token, pin4: pin4, id: data.id, data: d }));
+      terima(await api('member.correct', { t: token, id: data.id, data: d }));
       if (data.status === 'Dikonfirmasi') selesai('Terima kasih, data sudah dikonfirmasi', 'Tidak ada perubahan, jadi data ' + data.usaha + ' kami catat sudah benar.');
       else selesai('Terima kasih, perbaikan sudah terkirim', 'Admin HISWANA MIGAS DPC Surabaya akan memeriksa perbaikan untuk ' + data.usaha + ' sebelum data diperbarui.');
     } catch (ex) {
@@ -175,7 +162,5 @@
 
   // mulai
   if (!token) { view('v-notoken'); return; }
-  let saved = '';
-  try { saved = sessionStorage.getItem('pin_' + token) || ''; } catch (e) {}
-  if (saved) { pin4 = saved; view(null); open(); } else { view('v-pin'); $('pin').focus(); }
+  open();
 })();

@@ -178,3 +178,11 @@ table.rekap td.pct{font-weight:700}
 .usaha .txt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
 .usaha .meta{display:block}
 .usaha .badge{margin:4px 0 0}
+
+/* tanda kirim yang jelas */
+.row.k-belum{border-left:6px solid var(--orange)}
+.row.k-sudah{border-left:6px solid var(--green)}
+.ktag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.02em;border-radius:6px;padding:3px 9px;margin-bottom:6px}
+.ktag.belum{background:#FFF1E0;color:#B45309}
+.ktag.sudah{background:#E7F6EC;color:#15803D}
+.kurang{font-size:13px;color:var(--red);font-weight:600;margin-top:4px}
