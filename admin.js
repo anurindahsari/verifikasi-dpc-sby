@@ -1,0 +1,456 @@
+(function () {
+  const S = {
+    kode: '', me: null, rows: [], rekap: [], ringkasan: null, adminsMini: [], admins: [],
+    settings: { template: '', pengingat: '', batas: '' },
+    filter: 'Semua', bidang: '', pj: '', q: '', limit: 60, cur: null, sel: new Set()
+  };
+  const STATUS = [
+    ['Semua', 'Semua data', ''],
+    ['Belum dikirim', 'Belum dikirim', 'b-belum'],
+    ['Terkirim', 'Terkirim, belum dibuka', 'b-kirim'],
+    ['Dibuka', 'Dibuka, belum dijawab', 'b-buka'],
+    ['Dikonfirmasi', 'Dikonfirmasi benar', 'b-benar'],
+    ['Ada koreksi', 'Perlu ditinjau', 'b-koreksi'],
+    ['Disetujui', 'Koreksi disetujui', 'b-setuju'],
+    ['Ditolak', 'Koreksi ditolak', 'b-tolak'],
+    ['Nomor kosong', 'Nomor WA kosong', 'b-tolak']
+  ];
+  const DIJAWAB = ['Dikonfirmasi', 'Ada koreksi', 'Disetujui', 'Ditolak'];
+  const badgeCls = s => (STATUS.find(x => x[0] === s) || [0, 0, 'b-belum'])[2];
+  const siteBase = () => new URL('./', location.href).href.replace(/\/$/, '');
+  const sup = () => !!(S.me && S.me.super);
+
+  function toast(msg) {
+    document.querySelectorAll('.toast').forEach(x => x.remove());
+    const t = document.createElement('div');
+    t.className = 'toast'; t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+  function err(id, msg) { const el = $(id); el.textContent = msg || ''; show(el, !!msg); }
+  function lokal(wa) { return wa && wa.indexOf('62') === 0 ? '0' + wa.slice(2) : (wa || ''); }
+  function fmtHp(wa) { return lokal(wa).replace(/(\d{4})(\d{4})(\d+)/, '$1 $2 $3'); }
+  function hariLalu(t) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t || ''); if (!m) return '';
+    const n = Math.floor((Date.now() - new Date(+m[1], m[2] - 1, +m[3]).getTime()) / 864e5);
+    return n <= 0 ? 'hari ini' : n + ' hari lalu';
+  }
+
+  function isiPesan(tpl, r) {
+    const nama = r.nama || ('Pimpinan ' + r.usaha);
+    if (!S.settings.batas) tpl = tpl.split('\n').filter(l => l.indexOf('{batas}') < 0).join('\n').replace(/\n{3,}/g, '\n\n');
+    return tpl.replace(/\{nama\}/g, nama).replace(/\{usaha\}/g, r.usaha)
+      .replace(/\{link\}/g, siteBase() + '/?t=' + r.token).replace(/\{batas\}/g, S.settings.batas);
+  }
+  const perluPengingat = r => r.status === 'Terkirim' || r.status === 'Dibuka';
+  const pesan = r => isiPesan(perluPengingat(r) ? S.settings.pengingat : S.settings.template, r);
+
+  /* ---------- login ---------- */
+  function terima(r) {
+    S.rows = r.rows; S.settings = r.settings; S.me = r.me; S.rekap = r.rekap || [];
+    S.ringkasan = r.ringkasan; S.adminsMini = r.admins || [];
+    const ada = new Set(S.rows.map(x => x.id));
+    S.sel.forEach(id => { if (!ada.has(id)) S.sel.delete(id); });
+  }
+  function renderSemua() { fillFilters(); render(); renderRingkasan(); }
+  async function login(kode, silent) {
+    S.kode = kode;
+    show('app-loading', true);
+    try {
+      terima(await api('admin.list', { kode: kode }));
+      try { sessionStorage.setItem('adm', kode); } catch (e) {}
+      show('v-login', false); show('v-app', true);
+      $('who').textContent = S.me.nama + (sup() ? ' · Super admin' : ''); show('who', true); show('b-keluar', true);
+      show('tab-kelola', sup()); show('b-setting', sup()); show('f-pj', sup()); show('bulk', sup());
+      renderSemua();
+    } catch (e) {
+      try { sessionStorage.removeItem('adm'); } catch (x) {}
+      show('v-app', false); show('v-login', true);
+      if (!silent) err('login-err', e.message);
+    } finally {
+      show('app-loading', false);
+    }
+  }
+  $('f-login').addEventListener('submit', e => {
+    e.preventDefault(); err('login-err');
+    $('b-login').disabled = true;
+    login($('l-kode').value.trim()).finally(() => { $('b-login').disabled = false; });
+  });
+  $('b-keluar').addEventListener('click', () => { try { sessionStorage.removeItem('adm'); } catch (e) {} location.reload(); });
+
+  async function reload(quiet) {
+    show('app-loading', true);
+    try { terima(await api('admin.list', { kode: S.kode })); renderSemua(); if (!quiet) toast('Data diperbarui'); }
+    catch (e) { toast(e.message); if (e.code === 'AUTH') setTimeout(() => location.reload(), 1500); }
+    finally { show('app-loading', false); }
+  }
+  $('b-reload').addEventListener('click', () => reload());
+
+  /* ---------- daftar ---------- */
+  function fillFilters() {
+    const set = [...new Set(S.rows.map(r => r.bidang).filter(Boolean))];
+    $('f-bidang').innerHTML = '<option value="">Semua bidang</option>' + set.map(b => '<option>' + esc(b) + '</option>').join('');
+    $('f-bidang').value = S.bidang;
+    if (sup()) {
+      $('f-pj').innerHTML = '<option value="">Semua penanggung jawab</option><option value="__belum">Belum dibagi</option>' +
+        '<option value="' + S.me.id + '">Bagian saya</option>' +
+        S.adminsMini.filter(a => a.id !== S.me.id).map(a => '<option value="' + a.id + '">Bagian ' + esc(a.nama) + '</option>').join('');
+      $('f-pj').value = S.pj;
+    }
+  }
+  function lolosDasar(r) {
+    if (S.bidang && r.bidang !== S.bidang) return false;
+    if (S.pj === '__belum') { if (r.pjId) return false; }
+    else if (S.pj && r.pjId !== Number(S.pj)) return false;
+    return true;
+  }
+  function cocok(r) {
+    if (!lolosDasar(r)) return false;
+    if (S.filter === 'Nomor kosong') { if (r.wa) return false; }
+    else if (S.filter !== 'Semua' && r.status !== S.filter) return false;
+    if (S.q) {
+      const hay = [r.usaha, r.nama, r.wa, lokal(r.wa), r.spbu, r.spbu.replace(/\D/g, ''), r.alamat, r.email, r.pj].join(' ').toLowerCase();
+      if (S.q.split(/\s+/).some(w => hay.indexOf(w) < 0)) return false;
+    }
+    return true;
+  }
+  function hitungStatus(rows) {
+    const o = {};
+    STATUS.forEach(([k]) => { o[k] = k === 'Semua' ? rows.length : k === 'Nomor kosong' ? rows.filter(r => !r.wa).length : rows.filter(r => r.status === k).length; });
+    return o;
+  }
+  function renderStats() {
+    const n = hitungStatus(S.rows.filter(lolosDasar));
+    $('stats').innerHTML = STATUS.map(([k, label]) =>
+      '<button type="button" class="stat' + (S.filter === k ? ' on' : '') + '" data-f="' + esc(k) + '"><b>' + n[k] + '</b><span>' + esc(label) + '</span></button>').join('');
+  }
+  function tampil() { return S.rows.filter(cocok); }
+  function render() {
+    renderStats();
+    const list = tampil();
+    const perWa = {};
+    S.rows.forEach(r => { if (r.wa) perWa[r.wa] = (perWa[r.wa] || 0) + 1; });
+    $('count').textContent = list.length + ' badan usaha' + (list.length > S.limit ? ' · menampilkan ' + S.limit + ' pertama' : '') +
+      (!sup() ? ' · bagian Anda' : '');
+    $('list').innerHTML = list.slice(0, S.limit).map(r => {
+      const lain = r.wa && perWa[r.wa] > 1 ? ' · nomor ini dipakai ' + perWa[r.wa] + ' badan usaha' : '';
+      const info = [];
+      if (r.dikirim) info.push('Terakhir dikirim ' + r.dikirim + (hariLalu(r.dikirim) ? ' (' + hariLalu(r.dikirim) + ')' : ''));
+      if (r.dijawab) info.push('Dijawab ' + r.dijawab);
+      if (r.diproses) info.push((r.status === 'Ditolak' ? 'Ditolak ' : 'Disetujui ') + r.diproses + (r.diprosesOleh ? ' oleh ' + r.diprosesOleh : ''));
+      const labelWa = r.status === 'Belum dikirim' ? 'Kirim WA' : perluPengingat(r) ? 'Kirim pengingat' : 'Kirim ulang WA';
+      const pjTag = sup() ? (r.pj ? '<span class="pj">' + esc(r.pj) + '</span>' : '<span class="pj none">Belum dibagi</span>') : '';
+      const isi = '<div><h3>' + esc(r.usaha) + '<span class="badge ' + badgeCls(r.status) + '">' + esc(r.status) + '</span>' + pjTag + '</h3>' +
+        '<div class="meta">' + esc([r.bidang, r.spbu ? 'SPBU ' + r.spbu : ''].filter(Boolean).join(' · ')) + '</div>' +
+        '<div class="who">' + (r.nama ? esc(r.nama) : '<span style="color:var(--muted)">Nama penerima kosong</span>') + ' · ' +
+        (r.wa ? esc(fmtHp(r.wa)) : '<span class="bad">Nomor WA kosong</span>') + '<span style="color:var(--muted)">' + esc(lain) + '</span></div>' +
+        (info.length ? '<div class="meta">' + esc(info.join(' · ')) + '</div>' : '') + '</div>';
+      return '<div class="row' + (S.sel.has(r.id) ? ' sel' : '') + '" data-id="' + r.id + '">' +
+        (sup() ? '<label class="pick"><input type="checkbox" data-a="sel"' + (S.sel.has(r.id) ? ' checked' : '') + ' aria-label="Pilih ' + esc(r.usaha) + '">' + isi + '</label>' : isi) +
+        '<div class="btns">' +
+        (r.status === 'Ada koreksi' ? '<button class="btn btn-sm btn-yellow" data-a="review">Tinjau koreksi</button>' : '') +
+        '<button class="btn btn-sm btn-wa" data-a="wa"' + (r.wa ? '' : ' disabled') + '>' + labelWa + '</button>' +
+        '<button class="btn btn-sm btn-ghost" data-a="copy">Salin pesan</button>' +
+        '<button class="btn btn-sm btn-ghost" data-a="recip">Ubah penerima</button>' +
+        '</div></div>';
+    }).join('') || '<div class="card" style="text-align:center;color:var(--muted)">' +
+      (!sup() && !S.rows.length ? 'Belum ada data yang dibagikan kepada Anda. Hubungi super admin.' : 'Tidak ada data untuk filter ini.') + '</div>';
+    show('b-more', list.length > S.limit);
+    renderSel();
+  }
+  function renderSel() {
+    if (!sup()) return;
+    const list = tampil();
+    $('sel-n').textContent = S.sel.size + ' dipilih';
+    $('b-bagi').disabled = !S.sel.size;
+    $('sel-all').checked = list.length > 0 && list.every(r => S.sel.has(r.id));
+  }
+
+  $('stats').addEventListener('click', e => {
+    const b = e.target.closest('[data-f]'); if (!b) return;
+    S.filter = b.dataset.f; S.limit = 60; render();
+  });
+  $('f-bidang').addEventListener('change', e => { S.bidang = e.target.value; S.limit = 60; render(); });
+  $('f-pj').addEventListener('change', e => { S.pj = e.target.value; S.limit = 60; render(); });
+  let qt;
+  $('q').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { S.q = e.target.value.trim().toLowerCase(); S.limit = 60; render(); }, 150); });
+  $('b-more').addEventListener('click', () => { S.limit += 60; render(); });
+
+  const byId = id => S.rows.find(r => r.id === Number(id));
+  $('list').addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const row = b.closest('.row'); if (!row) return;
+    const r = byId(row.dataset.id);
+    const a = b.dataset.a;
+    if (a === 'sel') {
+      if (b.checked) S.sel.add(r.id); else S.sel.delete(r.id);
+      row.classList.toggle('sel', b.checked); renderSel(); return;
+    }
+    e.preventDefault();
+    if (a === 'wa') kirim(r);
+    else if (a === 'copy') salin(r);
+    else if (a === 'recip') bukaRecip(r);
+    else if (a === 'review') bukaReview(r);
+  });
+  $('sel-all').addEventListener('change', e => {
+    tampil().forEach(r => { if (e.target.checked) S.sel.add(r.id); else S.sel.delete(r.id); });
+    render();
+  });
+
+  /* ---------- kirim WA ---------- */
+  function kirim(r) {
+    if (!r.wa) return;
+    const jenis = perluPengingat(r) ? 'pengingat' : 'pesan';
+    window.open('https://wa.me/' + r.wa + '?text=' + encodeURIComponent(pesan(r)), '_blank', 'noopener');
+    const lama = { status: r.status, dikirim: r.dikirim, pjId: r.pjId, pj: r.pj };
+    if (r.status === 'Belum dikirim') r.status = 'Terkirim';
+    r.dikirim = new Date().toISOString().slice(0, 10) + ' (baru saja)';
+    if (!r.pjId) { r.pjId = S.me.id; r.pj = S.me.nama; }
+    render();
+    api('admin.markSent', { kode: S.kode, id: r.id, jenis: jenis })
+      .then(x => { r.status = x.status; r.pjId = x.pjId; r.pj = x.pj; })
+      .catch(e => { Object.assign(r, lama); render(); toast('Status belum tersimpan: ' + e.message); });
+  }
+  $('b-next').addEventListener('click', () => {
+    const r = tampil().find(x => x.status === 'Belum dikirim' && x.wa && (!sup() || !x.pjId || x.pjId === S.me.id)) ||
+              S.rows.find(x => x.status === 'Belum dikirim' && x.wa && (!sup() || x.pjId === S.me.id));
+    if (!r) { toast(sup() ? 'Tidak ada lagi data bagian Anda / belum dibagi yang belum dikirim.' : 'Semua data bagian Anda yang punya nomor WA sudah dikirimi.'); return; }
+    kirim(r);
+    toast('Membuka WA untuk ' + r.usaha);
+  });
+  async function salin(r) {
+    const txt = pesan(r);
+    try { await navigator.clipboard.writeText(txt); toast('Pesan disalin'); }
+    catch (e) { window.prompt('Salin pesan ini:', txt); }
+  }
+
+  /* ---------- modal umum ---------- */
+  function modal(id, on) { show(id, on); if (on) { const f = $(id).querySelector('input:not([type=radio]):not([type=checkbox]),textarea,select'); if (f) f.focus(); } }
+  document.querySelectorAll('.modal').forEach(m => {
+    m.addEventListener('click', e => { if (e.target === m || e.target.hasAttribute('data-close')) modal(m.id, false); });
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal:not(.hidden)').forEach(m => modal(m.id, false)); });
+
+  /* ---------- ubah penerima ---------- */
+  function bukaRecip(r) {
+    S.cur = r; err('recip-err');
+    $('m-recip-usaha').textContent = r.usaha;
+    $('r-nama').value = r.nama || '';
+    $('r-wa').value = lokal(r.wa);
+    modal('m-recip', true);
+  }
+  $('f-recip').addEventListener('submit', async e => {
+    e.preventDefault();
+    const r = S.cur; $('b-recip').disabled = true; err('recip-err');
+    try {
+      const x = await api('admin.updateRecipient', { kode: S.kode, id: r.id, nama: $('r-nama').value.trim(), wa: $('r-wa').value });
+      r.nama = $('r-nama').value.trim(); r.wa = x.wa; if (!r.telp) r.telp = x.wa;
+      modal('m-recip', false); render(); toast('Penerima disimpan');
+    } catch (ex) { err('recip-err', ex.message); }
+    finally { $('b-recip').disabled = false; }
+  });
+
+  /* ---------- tinjau koreksi ---------- */
+  const KOLOM = [['usaha', 'Nama badan usaha'], ['nama', 'Nama anggota'], ['alamat', 'Alamat usaha'], ['telp', 'No. telepon'], ['email', 'Alamat <i>email</i>']];
+  function bukaReview(r) {
+    S.cur = r; err('review-err'); $('rv-alasan').value = '';
+    $('m-review-sub').textContent = r.usaha + ' · dikirim ' + (r.dijawab || '');
+    $('diff').innerHTML = KOLOM.map(([k, label]) => {
+      const lama = k === 'telp' ? lokal(r.telp) : (r[k] || '');
+      const baru = k === 'telp' ? lokal(r.baru.telp) : (r.baru[k] || '');
+      const beda = String(lama).trim() !== String(baru).trim();
+      return '<tr class="' + (beda ? 'chg' : '') + '"><td>' + label + '</td><td>' + (esc(lama) || '<i style="color:var(--muted)">kosong</i>') +
+        '</td><td class="new">' + (esc(baru) || '<i style="color:var(--muted)">kosong</i>') + '</td></tr>';
+    }).join('');
+    const n = $('review-note');
+    n.textContent = r.baru.catatan ? 'Catatan anggota: ' + r.baru.catatan : '';
+    show(n, !!r.baru.catatan);
+    modal('m-review', true);
+  }
+  async function proses(action) {
+    const r = S.cur; $('b-setuju').disabled = $('b-tolak').disabled = true; err('review-err');
+    try {
+      await api(action, { kode: S.kode, id: r.id, alasan: $('rv-alasan').value.trim() });
+      modal('m-review', false);
+      toast(action === 'admin.approve' ? 'Disetujui, sheet sudah diperbarui' : 'Perbaikan ditolak');
+      await reload(true);
+    } catch (ex) { err('review-err', ex.message); }
+    finally { $('b-setuju').disabled = $('b-tolak').disabled = false; }
+  }
+  $('b-setuju').addEventListener('click', () => proses('admin.approve'));
+  $('b-tolak').addEventListener('click', () => proses('admin.reject'));
+
+  /* ---------- pengaturan pesan ---------- */
+  function preview() {
+    const contoh = S.rows.find(r => r.wa) || { usaha: 'PT CONTOH', nama: 'Budi', token: 'contoh' };
+    const simpan = S.settings;
+    S.settings = { template: $('s-tpl').value, pengingat: $('s-ing').value, batas: $('s-batas').value.trim() };
+    $('s-prev').textContent = isiPesan(S.settings.template, contoh);
+    $('s-prev2').textContent = isiPesan(S.settings.pengingat, contoh);
+    S.settings = simpan;
+  }
+  $('b-setting').addEventListener('click', () => {
+    $('s-tpl').value = S.settings.template; $('s-ing').value = S.settings.pengingat; $('s-batas').value = S.settings.batas; err('set-err');
+    preview(); modal('m-set', true);
+  });
+  ['s-tpl', 's-ing', 's-batas'].forEach(id => $(id).addEventListener('input', preview));
+  $('f-set').addEventListener('submit', async e => {
+    e.preventDefault();
+    if ($('s-tpl').value.indexOf('{link}') < 0 || $('s-ing').value.indexOf('{link}') < 0) { err('set-err', 'Kedua pesan wajib berisi {link}.'); return; }
+    $('b-set').disabled = true;
+    try {
+      const x = await api('admin.saveSettings', { kode: S.kode, template: $('s-tpl').value, pengingat: $('s-ing').value, batas: $('s-batas').value.trim() });
+      S.settings = x.settings; modal('m-set', false); toast('Pesan disimpan');
+    } catch (ex) { err('set-err', ex.message); }
+    finally { $('b-set').disabled = false; }
+  });
+
+  /* ---------- bagi data ---------- */
+  const targetAdmin = () => S.adminsMini;
+  $('b-bagi').addEventListener('click', () => {
+    const adm = targetAdmin();
+    $('bg-n').textContent = S.sel.size;
+    $('bg-satu').innerHTML = adm.map(a => '<option value="' + a.id + '">' + esc(a.nama) + (a.peran === 'Admin' ? '' : ' (super admin)') + '</option>').join('');
+    $('bg-rata').innerHTML = adm.map(a => '<label class="chk"><input type="checkbox" value="' + a.id + '"' + (a.peran === 'Admin' ? ' checked' : '') + '> ' + esc(a.nama) + '</label>').join('');
+    document.querySelector('input[name=bg-mode][value=satu]').checked = true;
+    err('bagi-err'); infoBagi(); modal('m-bagi', true);
+  });
+  function modeBagi() { return document.querySelector('input[name=bg-mode]:checked').value; }
+  function infoBagi() {
+    const n = S.sel.size, m = modeBagi();
+    const k = [...$('bg-rata').querySelectorAll('input:checked')].length;
+    $('bg-info').textContent = m === 'rata' ? (k ? 'Sekitar ' + Math.ceil(n / k) + ' data per admin, dibagi berurutan per bidang.' : 'Pilih minimal satu admin.')
+      : m === 'kosong' ? n + ' data akan dikembalikan ke “Belum dibagi”.' : n + ' data akan menjadi bagian admin yang dipilih.';
+  }
+  $('f-bagi').addEventListener('change', infoBagi);
+  $('f-bagi').addEventListener('submit', async e => {
+    e.preventDefault(); err('bagi-err');
+    const ids = S.rows.filter(r => S.sel.has(r.id)).map(r => r.id);
+    const m = modeBagi();
+    let pairs;
+    if (m === 'satu') pairs = ids.map(id => [id, Number($('bg-satu').value)]);
+    else if (m === 'kosong') pairs = ids.map(id => [id, 0]);
+    else {
+      const t = [...$('bg-rata').querySelectorAll('input:checked')].map(x => Number(x.value));
+      if (!t.length) { err('bagi-err', 'Pilih minimal satu admin.'); return; }
+      const per = Math.ceil(ids.length / t.length);   // blok berurutan: data sebidang cenderung ke admin yang sama
+      pairs = ids.map((id, i) => [id, t[Math.min(t.length - 1, Math.floor(i / per))]]);
+    }
+    $('b-bagi-ok').disabled = true;
+    try {
+      const x = await api('admin.assign', { kode: S.kode, pairs: pairs });
+      modal('m-bagi', false); S.sel.clear();
+      toast('Tersimpan: ' + Object.keys(x.hasil).map(k => k + ' ' + x.hasil[k]).join(', '));
+      await reload(true);
+    } catch (ex) { err('bagi-err', ex.message); }
+    finally { $('b-bagi-ok').disabled = false; }
+  });
+
+  /* ---------- tab ---------- */
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+    ['t-data', 't-rekap', 't-kelola'].forEach(id => show(id, id === t.dataset.tab));
+    if (t.dataset.tab === 't-kelola') muatAdmin();
+  }));
+
+  /* ---------- ringkasan ---------- */
+  function pct(a, b) { return b ? Math.round(a / b * 100) : 0; }
+  function sel(v, isPct) { return isPct ? '<td class="pct"><span class="bar" style="width:' + Math.round(v * 0.5) + 'px"></span>' + v + '%</td>' : '<td>' + (v || 0) + '</td>'; }
+  function renderRingkasan() {
+    const g = S.ringkasan; if (!g) return;
+    const st = g.status || {};
+    const jawab = DIJAWAB.reduce((t, k) => t + (st[k] || 0), 0);
+    const kirim = g.total - (st['Belum dikirim'] || 0);
+    $('pg-ok').style.width = pct(jawab, g.total) + '%';
+    $('pg-sent').style.width = (pct(kirim, g.total) - pct(jawab, g.total)) + '%';
+    $('pg-text').innerHTML = '<b>' + jawab + ' dari ' + g.total + '</b> badan usaha sudah merespons (' + pct(jawab, g.total) + '%). ' +
+      kirim + ' sudah dikirimi WA (' + pct(kirim, g.total) + '%). ' +
+      '<span style="color:var(--green)">■</span> merespons · <span style="color:#9DB4F0">■</span> dikirim, belum merespons';
+    const kotak = [
+      ['Total badan usaha', g.total], ['Belum dibagi ke admin', g.belumDibagi], ['Nomor WA kosong', g.nomorKosong],
+      ['Belum dikirim', st['Belum dikirim'] || 0], ['Terkirim, belum dibuka', st['Terkirim'] || 0], ['Dibuka, belum dijawab', st['Dibuka'] || 0],
+      ['Dikonfirmasi benar', (st['Dikonfirmasi'] || 0)], ['Koreksi menunggu', st['Ada koreksi'] || 0], ['Koreksi disetujui', st['Disetujui'] || 0]
+    ];
+    $('pg-stats').innerHTML = kotak.map(([l, n]) => '<div class="stat" style="cursor:default"><b>' + n + '</b><span>' + l + '</span></div>').join('');
+
+    $('t-bidang').innerHTML = '<thead><tr><th>Bidang</th><th>Total</th><th>Dikirim</th><th>Merespons</th><th>Benar</th><th>Koreksi menunggu</th><th>% respons</th></tr></thead><tbody>' +
+      g.bidang.map(b => '<tr><td><b>' + esc(b.bidang) + '</b></td>' + sel(b.total) + sel(b.terkirim) + sel(b.dijawab) + sel(b.benar) + sel(b.koreksi) + sel(pct(b.dijawab, b.total), true) + '</tr>').join('') + '</tbody>';
+
+    const R = S.rekap;
+    const kol = [['dataDipegang', 'Data dipegang'], ['belumDikirim', 'Belum dikirim'], ['kirim', 'WA dikirim'], ['kirimHariIni', 'Hari ini'],
+      ['pengingat', 'Pengingat / ulang'], ['belumDibuka', 'Belum dibuka'], ['dibuka', 'Dibuka, belum jawab'], ['benar', 'Konfirmasi benar'],
+      ['koreksi', 'Koreksi menunggu'], ['disetujui', 'Koreksi disetujui'], ['dijawab', 'Total respons'], ['__pct', '% respons'], ['diproses', 'Koreksi ditinjau']];
+    const tot = R.reduce((t, x) => { kol.forEach(([k]) => { if (k !== '__pct') t[k] = (t[k] || 0) + (x[k] || 0); }); return t; }, {});
+    const baris = (nama, x, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + nama + '</td>' +
+      kol.map(([k]) => k === '__pct' ? sel(pct(x.dijawab, x.dataDipegang), true) : sel(x[k])).join('') + '</tr>';
+    $('rekap').innerHTML = '<thead><tr><th>Admin</th>' + kol.map(k => '<th>' + k[1] + '</th>').join('') + '</tr></thead><tbody>' +
+      R.map(x => baris('<b>' + esc(x.nama) + '</b>' + (S.me && x.nama === S.me.nama ? ' <span class="pj">Anda</span>' : ''), x)).join('') +
+      baris('Total', tot, 'total') + '</tbody>';
+  }
+
+  /* ---------- kelola admin ---------- */
+  async function muatAdmin() {
+    if (!sup()) return;
+    try { const r = await api('admin.admins', { kode: S.kode }); S.admins = r.admins; renderAdmins(); }
+    catch (e) { toast(e.message); }
+  }
+  function renderAdmins() {
+    const isSup = a => a.peran === 'Super admin' || a.peran === 'Admin utama';
+    $('admins').innerHTML = S.admins.map(a => '<div class="row' + (a.aktif ? '' : ' off') + '" data-aid="' + a.id + '">' +
+      '<div><h3>' + esc(a.nama) + '<span class="badge ' + (isSup(a) ? 'b-buka' : 'b-kirim') + '">' + esc(isSup(a) ? 'Super admin' : 'Admin') + '</span>' +
+      (a.aktif ? '' : '<span class="badge b-tolak">Nonaktif</span>') + (a.id === S.me.id ? '<span class="pj">Anda</span>' : '') + '</h3>' +
+      '<div class="meta">' + esc([a.wa ? fmtHp(a.wa) : 'Tanpa nomor WA', a.loginTerakhir ? 'Terakhir masuk ' + a.loginTerakhir : 'Belum pernah masuk'].join(' · ')) + '</div></div>' +
+      '<div class="btns"><button class="btn btn-sm btn-ghost" data-k="reset">Buat & kirim kode baru</button>' +
+      (a.id === S.me.id ? '' : '<button class="btn btn-sm ' + (a.aktif ? 'btn-danger' : 'btn-ghost') + '" data-k="aktif">' + (a.aktif ? 'Nonaktifkan' : 'Aktifkan lagi') + '</button>') +
+      '</div></div>').join('');
+  }
+  $('admins').addEventListener('click', async e => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    const a = S.admins.find(x => x.id === Number(b.closest('[data-aid]').dataset.aid));
+    if (b.dataset.k === 'reset') {
+      if (!confirm('Buat kode baru untuk ' + a.nama + '? Kode lamanya langsung tidak berlaku.')) return;
+      try {
+        const r = await api('admin.resetCode', { kode: S.kode, id: a.id }); S.admins = r.admins; renderAdmins();
+        if (a.id === S.me.id) { S.kode = r.kode; try { sessionStorage.setItem('adm', r.kode); } catch (x) {} }
+        tampilKode(r.admin, r.kode);
+      } catch (ex) { toast(ex.message); }
+    } else {
+      if (a.aktif && !confirm('Nonaktifkan ' + a.nama + '? Ia tidak bisa masuk lagi sampai diaktifkan. Datanya tetap tersimpan dan bisa dibagikan ke admin lain.')) return;
+      try { const r = await api('admin.setActive', { kode: S.kode, id: a.id, aktif: !a.aktif }); S.admins = r.admins; renderAdmins(); reload(true); }
+      catch (ex) { toast(ex.message); }
+    }
+  });
+  $('f-add').addEventListener('submit', async e => {
+    e.preventDefault(); err('add-err'); $('b-add').disabled = true;
+    try {
+      const r = await api('admin.addAdmin', { kode: S.kode, nama: $('a-nama').value.trim(), wa: $('a-wa').value.trim(), peran: $('a-peran').value });
+      S.admins = r.admins; renderAdmins(); $('f-add').reset(); tampilKode(r.admin, r.kode); reload(true);
+    } catch (ex) { err('add-err', ex.message); }
+    finally { $('b-add').disabled = false; }
+  });
+  let kodeCur = null;
+  function pesanAkses() {
+    return 'Halo ' + kodeCur.admin.nama + ',\n\nBerikut akses admin *Verifikasi Data Anggota HISWANA MIGAS DPC SURABAYA*:\n' +
+      siteBase() + '/admin\n\nKode akses: *' + kodeCur.kode + '*\n\nKode ini khusus untuk Anda. Mohon tidak dibagikan ke orang lain.';
+  }
+  function tampilKode(admin, kode) {
+    kodeCur = { admin: admin, kode: kode };
+    $('k-nama').textContent = admin.nama; $('k-kode').textContent = kode; $('k-wa').value = lokal(admin.wa);
+    modal('m-kode', true);
+  }
+  $('b-kwa').addEventListener('click', () => {
+    const d = $('k-wa').value.replace(/\D/g, '');
+    const wa = d.indexOf('62') === 0 ? d : d[0] === '0' ? '62' + d.slice(1) : d[0] === '8' ? '62' + d : '';
+    if (!/^628\d{7,11}$/.test(wa)) { toast('Isi nomor WhatsApp admin dulu.'); return; }
+    window.open('https://wa.me/' + wa + '?text=' + encodeURIComponent(pesanAkses()), '_blank', 'noopener');
+  });
+  $('b-ksalin').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(pesanAkses()); toast('Pesan disalin'); } catch (e) { window.prompt('Salin pesan ini:', pesanAkses()); }
+  });
+
+  /* ---------- mulai ---------- */
+  let saved = null;
+  try { saved = sessionStorage.getItem('adm'); } catch (e) {}
+  show('app-loading', false);
+  if (saved) login(saved, true); else $('l-kode').focus();
+})();

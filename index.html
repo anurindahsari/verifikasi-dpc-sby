@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Verifikasi Data Anggota · HISWANA MIGAS DPC SURABAYA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar"><div class="in">
+  <img class="logo" src="logo.png" alt="Logo HISWANA MIGAS">
+  <div class="brand"><b>HISWANA MIGAS DPC SURABAYA</b><span>Verifikasi Data Anggota</span></div>
+</div></header>
+
+<main class="wrap">
+  <!-- tanpa token -->
+  <section id="v-notoken" class="card hidden">
+    <h1 style="font-size:22px">Tautan belum lengkap</h1>
+    <p class="lead">Mohon buka halaman ini melalui tautan yang dikirim ke WhatsApp Anda.</p>
+  </section>
+
+  <!-- PIN -->
+  <section id="v-pin" class="card hidden">
+    <span class="eyebrow">VALIDASI DATA</span>
+    <h1 style="font-size:22px">Masukkan 4 digit terakhir nomor WhatsApp Anda</h1>
+    <p class="lead">Nomor yang menerima tautan ini. Contoh: nomor 0812 3456 <b>7890</b> → ketik <b>7890</b>.</p>
+    <form id="f-pin" autocomplete="off">
+      <input id="pin" class="pin" type="tel" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" aria-label="4 digit terakhir nomor WhatsApp" required>
+      <div id="pin-err" class="alert alert-err hidden" role="alert"></div>
+      <div class="actions"><button class="btn btn-primary btn-block" id="b-pin" type="submit">Buka data saya</button></div>
+    </form>
+  </section>
+
+  <!-- data -->
+  <section id="v-data" class="hidden">
+    <div class="card">
+      <span class="eyebrow">DATA TERDAFTAR</span>
+      <h1 style="font-size:22px" id="d-usaha-h"></h1>
+      <p class="lead" id="d-bidang"></p>
+      <div id="d-status" class="alert hidden"></div>
+      <dl class="fields" id="d-fields"></dl>
+      <p class="hint" style="margin-top:14px">Mohon cek semua data di atas, bukan hanya yang kosong.</p>
+      <div class="actions">
+        <button class="btn btn-primary btn-block" id="b-benar" type="button">✓ Data sudah benar</button>
+        <button class="btn btn-ghost btn-block" id="b-perbaiki" type="button">Ada yang perlu diperbaiki</button>
+      </div>
+      <div id="data-err" class="alert alert-err hidden" role="alert"></div>
+    </div>
+  </section>
+
+  <!-- form koreksi -->
+  <section id="v-edit" class="card hidden">
+    <span class="eyebrow">PERBAIKI DATA</span>
+    <h1 style="font-size:22px">Perbaiki data yang belum sesuai</h1>
+    <p class="lead">Ubah kolom yang perlu diperbaiki, lalu kirim. Admin akan memeriksanya sebelum data diperbarui.</p>
+    <form id="f-edit" novalidate>
+      <label for="e-usaha">Nama badan usaha</label>
+      <input id="e-usaha" type="text" maxlength="150" required>
+      <label for="e-nama">Nama anggota (pemilik / penanggung jawab)</label>
+      <input id="e-nama" type="text" maxlength="120" required autocomplete="name">
+      <label for="e-alamat">Alamat usaha</label>
+      <textarea id="e-alamat" maxlength="300" required></textarea>
+      <label for="e-telp">No. telepon / WhatsApp aktif</label>
+      <input id="e-telp" type="tel" inputmode="tel" maxlength="40" required placeholder="0812 3456 7890">
+      <label for="e-email">Alamat <i>email</i> <span class="opt">(jika ada)</span></label>
+      <input id="e-email" type="email" maxlength="120" placeholder="nama@contoh.com">
+      <label for="e-catatan">Catatan untuk admin <span class="opt">(opsional)</span></label>
+      <textarea id="e-catatan" maxlength="500" placeholder="Misalnya: pemilik sudah berganti sejak 2025"></textarea>
+      <div id="edit-err" class="alert alert-err hidden" role="alert"></div>
+      <div class="actions">
+        <button class="btn btn-primary btn-block" id="b-kirim" type="submit">Kirim perbaikan</button>
+        <button class="btn btn-ghost btn-block" id="b-batal" type="button">Batal</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- selesai -->
+  <section id="v-done" class="card done hidden">
+    <div class="ic">✓</div>
+    <h1 style="font-size:22px" id="done-h">Terima kasih</h1>
+    <p class="lead" id="done-p"></p>
+    <div class="actions"><button class="btn btn-ghost btn-block" id="b-lihat" type="button">Lihat data saya lagi</button></div>
+  </section>
+
+  <div id="loading" class="spinner hidden" aria-label="Memuat"></div>
+  <p class="footer">Pertanyaan? Hubungi sekretariat HISWANA MIGAS DPC Surabaya.</p>
+</main>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="member.js"></script>
+</body>
+</html>

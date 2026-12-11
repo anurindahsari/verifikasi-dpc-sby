@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin Verifikasi · HISWANA MIGAS DPC SURABAYA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar"><div class="in">
+  <img class="logo" src="logo.png" alt="Logo HISWANA MIGAS">
+  <div class="brand"><b>HISWANA MIGAS DPC SURABAYA</b><span>Admin Verifikasi Data</span></div>
+  <div class="grow"></div>
+  <span id="who" class="hidden" style="font-size:14px;color:#BFC9E6"></span>
+  <button id="b-keluar" class="btn btn-sm btn-ghost hidden" type="button">Keluar</button>
+</div></header>
+
+<!-- login -->
+<main id="v-login" class="wrap">
+  <section class="card">
+    <span class="eyebrow">KHUSUS ADMIN</span>
+    <h1 style="font-size:22px">Masuk</h1>
+    <form id="f-login">
+      <label for="l-kode">Kode akses admin</label>
+      <input id="l-kode" type="password" required autocomplete="current-password" placeholder="XXXX-XXXX" style="text-transform:uppercase;letter-spacing:2px">
+      <p class="hint">Setiap admin punya kode akses sendiri dari super admin.</p>
+      <div id="login-err" class="alert alert-err hidden" role="alert"></div>
+      <div class="actions"><button id="b-login" class="btn btn-primary btn-block" type="submit">Masuk</button></div>
+    </form>
+  </section>
+</main>
+
+<!-- dashboard -->
+<main id="v-app" class="wide hidden">
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab on" data-tab="t-data">Data anggota</button>
+    <button type="button" class="tab" data-tab="t-rekap">Ringkasan</button>
+    <button type="button" class="tab hidden" data-tab="t-kelola" id="tab-kelola">Kelola admin</button>
+  </nav>
+
+  <section id="t-data">
+  <div class="stats" id="stats"></div>
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Cari badan usaha, nama, nomor, atau no. SPBU" aria-label="Cari">
+    <select id="f-bidang" aria-label="Bidang usaha"><option value="">Semua bidang</option></select>
+    <select id="f-pj" class="hidden" aria-label="Penanggung jawab"></select>
+    <button id="b-next" class="btn btn-wa" type="button">Kirim WA berikutnya</button>
+    <button id="b-setting" class="btn btn-ghost hidden" type="button">Atur pesan WA</button>
+    <button id="b-reload" class="btn btn-ghost" type="button">Muat ulang</button>
+  </div>
+  <div id="bulk" class="bulk hidden">
+    <label class="chk"><input type="checkbox" id="sel-all"> Pilih semua yang tampil</label>
+    <span id="sel-n" class="count" style="margin:0">0 dipilih</span>
+    <button id="b-bagi" class="btn btn-sm btn-primary" type="button" disabled>Bagikan ke admin…</button>
+  </div>
+  <p class="count" id="count"></p>
+  <div class="list" id="list"></div>
+  <div style="text-align:center;margin-top:16px"><button id="b-more" class="btn btn-ghost hidden" type="button">Tampilkan lebih banyak</button></div>
+  </section>
+
+  <section id="t-rekap" class="hidden">
+    <div class="card">
+      <h2 style="font-size:20px">Progres verifikasi DPC Surabaya</h2>
+      <div class="prog"><div class="prog-bar"><span id="pg-ok"></span><span id="pg-sent"></span></div></div>
+      <p class="lead" id="pg-text"></p>
+      <div class="stats" id="pg-stats" style="margin-top:14px"></div>
+    </div>
+    <div class="card">
+      <h2 style="font-size:20px">Per bidang usaha</h2>
+      <div class="tscroll"><table class="rekap" id="t-bidang" style="min-width:560px"></table></div>
+    </div>
+    <div class="card">
+      <h2 style="font-size:20px">Per admin</h2>
+      <p class="lead">Dihitung dari data yang dibagikan ke tiap admin. “WA dikirim” termasuk pengingat dan kirim ulang.</p>
+      <div class="tscroll"><table class="rekap" id="rekap"></table></div>
+    </div>
+  </section>
+
+  <section id="t-kelola" class="hidden">
+    <div class="card">
+      <h2 style="font-size:20px">Tambah admin</h2>
+      <p class="lead">Sistem membuat kode akses pribadi. Kirim kode itu ke admin lewat WhatsApp.</p>
+      <form id="f-add" class="addgrid">
+        <div><label for="a-nama">Nama</label><input id="a-nama" type="text" maxlength="60" required placeholder="Misalnya: Putri"></div>
+        <div><label for="a-wa">Nomor WhatsApp</label><input id="a-wa" type="tel" inputmode="tel" placeholder="0812 3456 7890"></div>
+        <div><label for="a-peran">Peran</label><select id="a-peran"><option>Admin</option><option>Super admin</option></select></div>
+        <div class="addbtn"><button class="btn btn-primary btn-block" id="b-add" type="submit">Buat kode akses</button></div>
+      </form>
+      <p class="hint"><b>Admin</b> hanya melihat data yang dibagikan kepadanya (kirim WA, ubah penerima, tinjau koreksi) dan ringkasan progres. <b>Super admin</b> melihat semua data, membagi data, mengatur pesan WA, dan mengelola admin.</p>
+      <div id="add-err" class="alert alert-err hidden" role="alert"></div>
+    </div>
+    <div class="card">
+      <h2 style="font-size:20px">Daftar admin</h2>
+      <div class="list" id="admins" style="margin-top:14px"></div>
+    </div>
+  </section>
+  <div id="app-loading" class="spinner"></div>
+</main>
+
+<!-- modal: bagi data -->
+<div id="m-bagi" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="m-bagi-h">
+  <form class="box" id="f-bagi">
+    <h2 id="m-bagi-h">Bagikan <span id="bg-n"></span> data</h2>
+    <p class="lead">Admin hanya bisa melihat dan mengirim WA untuk data yang dibagikan kepadanya.</p>
+    <label class="chk" style="margin-top:16px"><input type="radio" name="bg-mode" value="satu" checked> Semua ke satu admin</label>
+    <select id="bg-satu" style="margin-top:6px"></select>
+    <label class="chk" style="margin-top:16px"><input type="radio" name="bg-mode" value="rata"> Bagi rata ke beberapa admin</label>
+    <div id="bg-rata" class="chklist"></div>
+    <label class="chk" style="margin-top:16px"><input type="radio" name="bg-mode" value="kosong"> Kosongkan (jadikan belum dibagi)</label>
+    <p class="hint" id="bg-info"></p>
+    <div id="bagi-err" class="alert alert-err hidden" role="alert"></div>
+    <div class="foot">
+      <button type="button" class="btn btn-ghost" data-close>Batal</button>
+      <button type="submit" class="btn btn-primary" id="b-bagi-ok">Simpan pembagian</button>
+    </div>
+  </form>
+</div>
+
+<!-- modal: kode akses -->
+<div id="m-kode" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="m-kode-h">
+  <div class="box">
+    <h2 id="m-kode-h">Kode akses untuk <span id="k-nama"></span></h2>
+    <p class="lead">Kode ini hanya tampil sekali. Kirim sekarang atau salin dulu.</p>
+    <p class="kode" id="k-kode"></p>
+    <label for="k-wa">Kirim ke nomor WhatsApp</label>
+    <input id="k-wa" type="tel" inputmode="tel" placeholder="0812 3456 7890">
+    <div class="foot">
+      <button type="button" class="btn btn-ghost" data-close>Tutup</button>
+      <button type="button" class="btn btn-ghost" id="b-ksalin">Salin pesan</button>
+      <button type="button" class="btn btn-wa" id="b-kwa">Kirim akses via WA</button>
+    </div>
+  </div>
+</div>
+
+<!-- modal: ubah penerima -->
+<div id="m-recip" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="m-recip-h">
+  <form class="box" id="f-recip">
+    <h2 id="m-recip-h">Ubah penerima WhatsApp</h2>
+    <p class="lead" id="m-recip-usaha"></p>
+    <label for="r-nama">Nama penerima (untuk sapaan)</label>
+    <input id="r-nama" type="text" maxlength="120">
+    <label for="r-wa">Nomor WhatsApp penerima</label>
+    <input id="r-wa" type="tel" inputmode="tel" required placeholder="0812 3456 7890">
+    <p class="hint">4 digit terakhir nomor ini dipakai anggota untuk membuka datanya.</p>
+    <div id="recip-err" class="alert alert-err hidden" role="alert"></div>
+    <div class="foot">
+      <button type="button" class="btn btn-ghost" data-close>Batal</button>
+      <button type="submit" class="btn btn-primary" id="b-recip">Simpan penerima</button>
+    </div>
+  </form>
+</div>
+
+<!-- modal: tinjau koreksi -->
+<div id="m-review" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="m-review-h">
+  <div class="box">
+    <h2 id="m-review-h">Tinjau perbaikan data</h2>
+    <p class="lead" id="m-review-sub"></p>
+    <table class="diff"><thead><tr><th>Kolom</th><th>Data lama</th><th>Perbaikan anggota</th></tr></thead><tbody id="diff"></tbody></table>
+    <div id="review-note" class="alert alert-info hidden"></div>
+    <label for="rv-alasan">Alasan jika ditolak <span class="opt">(opsional)</span></label>
+    <input id="rv-alasan" type="text" maxlength="300">
+    <div id="review-err" class="alert alert-err hidden" role="alert"></div>
+    <div class="foot">
+      <button type="button" class="btn btn-ghost" data-close>Tutup</button>
+      <button type="button" class="btn btn-danger" id="b-tolak">Tolak perbaikan</button>
+      <button type="button" class="btn btn-primary" id="b-setuju">Setujui & perbarui sheet</button>
+    </div>
+  </div>
+</div>
+
+<!-- modal: pengaturan pesan -->
+<div id="m-set" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="m-set-h">
+  <form class="box" id="f-set">
+    <h2 id="m-set-h">Atur pesan WhatsApp</h2>
+    <p class="lead">Kode berikut diisi otomatis: <b>{nama}</b>, <b>{usaha}</b>, <b>{link}</b>, <b>{batas}</b>. Baris berisi {batas} disembunyikan jika batas kosong.</p>
+    <label for="s-batas">Batas pengisian</label>
+    <input id="s-batas" type="text" maxlength="80" placeholder="Misalnya: Rabu, 16 Desember 2026">
+    <label for="s-tpl">Pesan pertama</label>
+    <textarea id="s-tpl" style="min-height:220px"></textarea>
+    <label>Contoh hasil</label>
+    <pre class="preview" id="s-prev"></pre>
+    <label for="s-ing">Pesan pengingat <span class="opt">(untuk yang sudah dikirimi tapi belum menjawab)</span></label>
+    <textarea id="s-ing" style="min-height:180px"></textarea>
+    <label>Contoh hasil</label>
+    <pre class="preview" id="s-prev2"></pre>
+    <div id="set-err" class="alert alert-err hidden" role="alert"></div>
+    <div class="foot">
+      <button type="button" class="btn btn-ghost" data-close>Batal</button>
+      <button type="submit" class="btn btn-primary" id="b-set">Simpan pesan</button>
+    </div>
+  </form>
+</div>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
