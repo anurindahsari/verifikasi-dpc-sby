@@ -23,6 +23,8 @@
   const badgeCls = s => (STATUS.find(x => x[0] === s) || [0, 0, 'b-belum'])[2];
   const siteBase = () => new URL('./', location.href).href.replace(/\/$/, '');
   const sup = () => !!(S.me && S.me.super);
+  // tab Ringkasan hanya untuk Arinta
+  const bolehRingkasan = () => !!(S.me && S.me.super && /arinta/i.test(S.me.nama));
 
   function toast(msg) {
     document.querySelectorAll('.toast').forEach(x => x.remove());
@@ -69,7 +71,7 @@
     const ada = new Set(S.rows.map(x => x.id));
     S.sel.forEach(id => { if (!ada.has(id)) S.sel.delete(id); });
   }
-  function renderSemua() { fillFilters(); render(); renderRingkasan(); }
+  function renderSemua() { fillFilters(); render(); if (bolehRingkasan()) renderRingkasan(); }
   async function login(kode, silent) {
     S.kode = kode;
     show('app-loading', true);
@@ -78,7 +80,7 @@
       try { sessionStorage.setItem('adm', kode); } catch (e) {}
       show('v-login', false); show('v-app', true);
       $('who').textContent = S.me.nama + (sup() ? ' · Super admin' : ''); show('who', true); show('b-keluar', true);
-      show('tab-kelola', sup()); show('b-setting', sup()); show('bulk', sup());
+      show('tab-kelola', sup()); show('tab-rekap', bolehRingkasan()); show('b-setting', sup()); show('bulk', sup());
       renderSemua();
     } catch (e) {
       try { sessionStorage.removeItem('adm'); } catch (x) {}
