@@ -37,7 +37,9 @@
 
   function daftarUsaha(r) {
     const g = r.grup && r.grup.length > 1 ? r.grup : [r.usaha];
-    return g.length === 1 ? g[0] : g.slice(0, -1).join(', ') + ' dan ' + g[g.length - 1];
+    if (g.length === 1) return g[0];
+    if (g.length <= 3) return g.slice(0, -1).join(', ') + ' dan ' + g[g.length - 1];
+    return g.length + ' badan usaha (' + g.slice(0, 3).join(', ') + ', dan ' + (g.length - 3) + ' lainnya)';
   }
   function isiPesan(tpl, r) {
     const nama = r.nama || ('Pimpinan ' + r.usaha);
