@@ -198,3 +198,6 @@ select{max-width:100%;min-width:0;text-overflow:ellipsis}
 .toolbar > *{min-width:0}
 .tabs{overflow-x:auto;scrollbar-width:none}
 .modal .box{max-height:88vh;max-height:88dvh;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+
+.row.k-nowa{border-left:6px solid #98A2B3;background:#F7F8FA}
+.ktag.nowa{background:#EAECF0;color:#475467}

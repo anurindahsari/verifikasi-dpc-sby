@@ -12,10 +12,12 @@
     ['Ada koreksi', 'Perlu ditinjau', 'b-koreksi'],
     ['Disetujui', 'Koreksi disetujui', 'b-setuju'],
     ['Ditolak', 'Koreksi ditolak', 'b-tolak'],
-    ['Nomor kosong', 'Nomor WA kosong', 'b-tolak'],
+    ['Nomor kosong', 'Tanpa nomor WA', 'b-tolak'],
     ['Tidak lengkap', 'Data tidak lengkap', 'b-tolak']
   ];
   const sudahKirim = r => !!r.dikirimOleh || r.status !== 'Belum dikirim';
+  // tanpa nomor WA: dipisahkan dari pembagian dan dari daftar kirim
+  const noWa = r => r.lain ? (r.kurang || []).indexOf('No. WA') >= 0 : !r.wa;
   const kurang = r => r.kurang || [];
   // status "Belum dikirim"/"Terkirim" sudah terwakili tanda kirim, jadi badge hanya untuk status jawaban
   const stBadge = r => ['Belum dikirim', 'Terkirim'].indexOf(r.status) >= 0 ? '' : '<span class="badge ' + badgeCls(r.status) + '">' + esc(r.status) + '</span>';
@@ -67,11 +69,11 @@
     }
     (r.rekap || []).forEach(x => { x.terkirim = (x.belumDibuka || 0) + (x.dibuka || 0); });
     S.rows = r.rows; S.settings = r.settings; S.me = r.me; S.rekap = r.rekap || [];
-    S.ringkasan = r.ringkasan; S.adminsMini = r.admins || [];
+    S.ringkasan = r.ringkasan; S.adminsMini = r.admins || []; S.versi = r.versi || 0;
     const ada = new Set(S.rows.map(x => x.id));
     S.sel.forEach(id => { if (!ada.has(id)) S.sel.delete(id); });
   }
-  function renderSemua() { fillFilters(); render(); if (bolehRingkasan()) renderRingkasan(); }
+  function renderSemua() { fillFilters(); render(); if (bolehRingkasan()) renderRingkasan(); bersihkanNoWa(); }
   async function login(kode, silent) {
     S.kode = kode;
     show('app-loading', true);
@@ -131,7 +133,7 @@
   }
   function cocok(r) {
     if (!lolosDasar(r)) return false;
-    if (S.filter === 'Nomor kosong') { if (r.lain || r.wa) return false; }
+    if (S.filter === 'Nomor kosong') { if (!noWa(r)) return false; }
     else if (S.filter === 'Tidak lengkap') { if (!kurang(r).length) return false; }
     else if (S.filter !== 'Semua' && r.status !== S.filter) return false;
     if (S.q) {
@@ -142,7 +144,7 @@
   }
   function hitungStatus(rows) {
     const o = {};
-    STATUS.forEach(([k]) => { o[k] = k === 'Semua' ? rows.length : k === 'Nomor kosong' ? rows.filter(r => !r.lain && !r.wa).length : k === 'Tidak lengkap' ? rows.filter(r => kurang(r).length).length : rows.filter(r => r.status === k).length; });
+    STATUS.forEach(([k]) => { o[k] = k === 'Semua' ? rows.length : k === 'Nomor kosong' ? rows.filter(noWa).length : k === 'Tidak lengkap' ? rows.filter(r => kurang(r).length).length : rows.filter(r => r.status === k).length; });
     return o;
   }
   function renderStats() {
@@ -153,7 +155,7 @@
   // yang belum ada yang mengirimi pesan selalu di atas; yang sudah turun ke bawah
   function tampil() {
     return S.rows.filter(cocok).map((r, i) => [r, i])
-      .sort((a, b) => (sudahKirim(a[0]) - sudahKirim(b[0])) || (!!a[0].lain - !!b[0].lain) || (a[1] - b[1]))
+      .sort((a, b) => (noWa(a[0]) - noWa(b[0])) || (sudahKirim(a[0]) - sudahKirim(b[0])) || (!!a[0].lain - !!b[0].lain) || (a[1] - b[1]))
       .map(x => x[0]);
   }
   function render() {
@@ -164,14 +166,16 @@
     $('count').textContent = list.length + ' badan usaha' + (list.length > S.limit ? ' · menampilkan ' + S.limit + ' pertama' : '');
     $('list').innerHTML = list.slice(0, S.limit).map(r => {
       const meta = esc([r.bidang, r.kota, r.spbu ? 'No. SPBU ' + r.spbu : ''].filter(Boolean).join(' · '));
-      const pjTag = r.pj ? '<span class="pj">' + esc(r.pj === S.me.nama ? 'Saya' : r.pj) + '</span>' : '<span class="pj none">Belum dipegang</span>';
+      const pjTag = noWa(r) && !sudahKirim(r) ? '<span class="pj none">Tidak dibagi</span>' : r.pj ? '<span class="pj">' + esc(r.pj === S.me.nama ? 'Saya' : r.pj) + '</span>' : '<span class="pj none">Belum dipegang</span>';
       const oleh = r.dikirimOleh ? (r.dikirimOleh === S.me.nama ? 'Anda' : r.dikirimOleh) : '';
-      const kirimInfo = sudahKirim(r)
+      const kirimInfo = noWa(r) && !sudahKirim(r)
+        ? '<div class="ktag nowa">✕ TIDAK ADA NOMOR WA' + (r.catatanAdmin && /WhatsApp/.test(r.catatanAdmin) ? ' · ' + esc(r.catatanAdmin) : '') + '</div>'
+        : sudahKirim(r)
         ? '<div class="ktag sudah">✓ SUDAH DIKIRIM' + (oleh ? ' oleh ' + esc(oleh) : '') +
           (r.dikirim ? ' · ' + esc(r.dikirim) + (hariLalu(r.dikirim) ? ' (' + esc(hariLalu(r.dikirim)) + ')' : '') : '') + '</div>'
         : '<div class="ktag belum">● BELUM ADA YANG MENGIRIM</div>';
       const kr = kurang(r).length ? '<div class="kurang">Data belum lengkap: ' + esc(kurang(r).join(', ')) + '</div>' : '';
-      const rowCls = sudahKirim(r) ? ' k-sudah' : ' k-belum';
+      const rowCls = noWa(r) && !sudahKirim(r) ? ' k-nowa' : sudahKirim(r) ? ' k-sudah' : ' k-belum';
       if (r.lain) {
         return '<div class="row lain' + rowCls + '" data-id="' + r.id + '"><div>' + kirimInfo + '<h3>' + esc(r.usaha) + stBadge(r) + pjTag + '</h3>' +
           '<div class="meta">' + meta + '</div>' + kr + '</div><div class="btns"><span class="meta">Dipegang ' + esc(r.pj) + '</span></div></div>';
@@ -190,9 +194,10 @@
         (sup() ? '<label class="pick"><input type="checkbox" data-a="sel"' + (S.sel.has(r.id) ? ' checked' : '') + ' aria-label="Pilih ' + esc(r.usaha) + '">' + isi + '</label>' : isi) +
         '<div class="btns">' +
         (r.status === 'Ada koreksi' ? '<button class="btn btn-sm btn-yellow" data-a="review">Tinjau koreksi</button>' : '') +
-        '<button class="btn btn-sm btn-wa" data-a="wa"' + (r.wa ? '' : ' disabled') + '>' + labelWa + '</button>' +
-        '<button class="btn btn-sm btn-ghost" data-a="copy">Salin pesan</button>' +
-        '<button class="btn btn-sm btn-ghost" data-a="recip">Ubah penerima</button>' +
+        (r.wa ? '<button class="btn btn-sm btn-wa" data-a="wa">' + labelWa + '</button>' +
+          '<button class="btn btn-sm btn-ghost" data-a="copy">Salin pesan</button>' : '') +
+        '<button class="btn btn-sm btn-ghost" data-a="recip">' + (r.wa ? 'Ubah penerima' : 'Isi nomor WA') + '</button>' +
+        (r.wa && S.versi >= 6 ? '<button class="btn btn-sm btn-ghost" data-a="nowa">Bukan nomor WA</button>' : '') +
         '</div></div>';
     }).join('') || '<div class="card" style="text-align:center;color:var(--muted)">Tidak ada data untuk filter ini.</div>';
     show('b-more', list.length > S.limit);
@@ -233,6 +238,7 @@
     else if (a === 'copy') salin(r);
     else if (a === 'recip') bukaRecip(r);
     else if (a === 'review') bukaReview(r);
+    else if (a === 'nowa') tandaiNoWa(r);
   });
   $('sel-all').addEventListener('change', e => {
     tampil().forEach(r => { if (r.lain) return; if (e.target.checked) S.sel.add(r.id); else S.sel.delete(r.id); });
@@ -392,6 +398,28 @@
     finally { $('b-bagi-ok').disabled = false; }
   });
 
+  /* ---------- nomor bukan WhatsApp ---------- */
+  async function tandaiNoWa(r) {
+    const n = S.rows.filter(x => x.wa === r.wa).length;
+    if (!window.confirm('Tandai ' + fmtHp(r.wa) + ' sebagai bukan nomor WhatsApp?\n\n' + (n > 1 ? n + ' badan usaha dengan nomor ini' : r.usaha) +
+      ' akan dipindah ke "Tanpa nomor WA", status kirimnya dibatalkan, dan dikeluarkan dari pembagian admin.')) return;
+    try {
+      await api('admin.tanpaWa', { kode: S.kode, id: r.id });
+      toast('Ditandai: bukan nomor WhatsApp');
+      await reload(true);
+    } catch (ex) { toast(ex.message); }
+  }
+  // super admin: badan usaha tanpa nomor WA yang masih tercatat dipegang admin otomatis dikeluarkan dari pembagian
+  let sudahBersih = false;
+  async function bersihkanNoWa() {
+    if (sudahBersih || !sup()) return;
+    sudahBersih = true;
+    const pairs = S.rows.filter(r => !r.wa && r.pjId && !sudahKirim(r)).map(r => [r.id, 0]);
+    if (!pairs.length) return;
+    try { await api('admin.assign', { kode: S.kode, pairs: pairs }); toast(pairs.length + ' badan usaha tanpa nomor WA dikeluarkan dari pembagian'); await reload(true); }
+    catch (ex) { /* dicoba lagi saat masuk berikutnya */ sudahBersih = false; }
+  }
+
   /* ---------- bagi semua kontak otomatis (per nomor WA, berbobot) ---------- */
   function rencanaAuto() {
     const cakup = document.querySelector('input[name=au-cakup]:checked').value;
@@ -399,7 +427,7 @@
       .filter(a => a.w > 0);
     const grup = {};
     S.rows.forEach(r => { const k = r.wa ? 'w' + r.wa : 'r' + r.id; (grup[k] = grup[k] || []).push(r); });
-    const kontak = Object.values(grup).filter(g => !g.some(sudahKirim) && (cakup === 'semua' || !g.some(r => r.pjId)));
+    const kontak = Object.values(grup).filter(g => g[0].wa && !g.some(sudahKirim) && (cakup === 'semua' || !g.some(r => r.pjId)));
     // urut per kota lalu bidang agar rapi; dibagi ke admin dengan beban/porsi terkecil
     kontak.sort((a, b) => (a[0].kota || '').localeCompare(b[0].kota || '') || (a[0].bidang || '').localeCompare(b[0].bidang || '') || a[0].id - b[0].id);
     const beban = {}; porsi.forEach(a => { beban[a.id] = { k: 0, b: 0 }; });
@@ -410,6 +438,7 @@
       beban[best.id].k++; beban[best.id].b += g.length;
       g.forEach(r => pairs.push([r.id, best.id]));
     });
+    S.rows.forEach(r => { if (!r.wa && r.pjId && !sudahKirim(r)) pairs.push([r.id, 0]); });   // tanpa nomor WA: keluarkan dari pembagian
     return { porsi, kontak, beban, pairs };
   }
   function infoAuto() {
@@ -418,7 +447,7 @@
       const x = p.beban[el.dataset.hasil];
       el.textContent = x ? '± ' + x.k + ' kontak (' + x.b + ' badan usaha)' : '—';
     });
-    $('au-info').textContent = p.kontak.length + ' kontak akan dibagi.';
+    $('au-info').textContent = p.kontak.length + ' kontak akan dibagi. ' + S.rows.filter(r => !r.wa).length + ' badan usaha tanpa nomor WA tidak ikut dibagi.';
   }
   $('b-auto').addEventListener('click', () => {
     $('au-list').innerHTML = S.adminsMini.map(a =>
