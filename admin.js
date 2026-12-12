@@ -81,13 +81,16 @@
     show('app-loading', true);
     try {
       terima(await api('admin.list', { kode: kode }));
-      try { sessionStorage.setItem('adm', kode); } catch (e) {}
+      simpanSesi(kode);
       show('v-login', false); show('v-app', true);
       $('who').textContent = S.me.nama + (sup() ? ' · Super admin' : ''); show('who', true); show('b-keluar', true);
-      show('tab-kelola', sup()); show('tab-rekap', bolehRingkasan()); show('b-setting', sup()); show('bulk', sup());
+      show('tab-kelola', sup()); show('tab-rekap', bolehRingkasan()); show('b-setting', sup()); show('bulk', sup()); show('link-box', sup());
       renderSemua();
+      muatMasukan();
     } catch (e) {
-      try { sessionStorage.removeItem('adm'); } catch (x) {}
+      // keluar hanya bila kode memang tidak berlaku; gangguan jaringan/server tidak membuat admin keluar
+      if (e.code === 'AUTH') hapusSesi();
+      else if (silent) { toast(e.message + ' Mencoba lagi…'); setTimeout(() => login(kode, true), 4000); return; }
       show('v-app', false); show('v-login', true);
       if (!silent) err('login-err', e.message);
     } finally {
@@ -99,7 +102,7 @@
     $('b-login').disabled = true;
     login($('l-kode').value.trim()).finally(() => { $('b-login').disabled = false; });
   });
-  $('b-keluar').addEventListener('click', () => { try { sessionStorage.removeItem('adm'); } catch (e) {} location.reload(); });
+  $('b-keluar').addEventListener('click', () => { hapusSesi(); location.reload(); });
 
   async function reload(quiet) {
     show('app-loading', true);
@@ -510,11 +513,90 @@
     finally { $('b-auto-ok').disabled = false; }
   });
 
+  /* ---------- sesi: tetap masuk 1 hari ---------- */
+  const SATU_HARI = 24 * 60 * 60 * 1000;
+  function simpanSesi(kode) {
+    try { localStorage.setItem('adm_sesi', JSON.stringify({ kode: kode, exp: Date.now() + SATU_HARI })); } catch (e) {}
+    try { sessionStorage.setItem('adm', kode); } catch (e) {}
+  }
+  function hapusSesi() {
+    try { localStorage.removeItem('adm_sesi'); } catch (e) {}
+    try { sessionStorage.removeItem('adm'); } catch (e) {}
+  }
+
+  /* ---------- masukan pengurus ---------- */
+  S.masukan = [];
+  const fmtNo = v => v ? fmtHp(String(v).replace(/^0/, '62')) : '';
+  async function muatMasukan() {
+    try { S.masukan = (await api('admin.masukan', { kode: S.kode })).rows; } catch (e) { return; }
+    const n = S.masukan.filter(m => m.status === 'Baru').length;
+    $('masuk-n').textContent = n; show('masuk-n', n > 0);
+    renderMasukan();
+  }
+  function renderMasukan() {
+    const f = $('m-filter').value;
+    const list = S.masukan.filter(m => !f || m.status === f);
+    const baris = (key, label, isi, kini) => isi ? '<label class="chk" style="font-weight:500"><input type="checkbox" data-k="' + key + '" checked> <span>' +
+      label + ': <b>' + esc(isi) + '</b> <span class="meta">(sekarang: ' + (kini ? esc(kini) : '<i>kosong</i>') + ')</span></span></label>' : '';
+    $('masuk-list').innerHTML = list.map(m => {
+      const k = m.kini || {};
+      const isi = m.status === 'Baru'
+        ? baris('nama', 'Nama <i>owner</i>', m.nama, k.nama) + baris('telp', 'Telepon', m.telp, k.telp) + baris('email', '<i>Email</i>', m.email, k.email)
+        : [m.nama ? 'Nama <i>owner</i>: <b>' + esc(m.nama) + '</b>' : '', m.telp ? 'Telepon: <b>' + esc(m.telp) + '</b>' : '', m.email ? '<i>Email</i>: <b>' + esc(m.email) + '</b>' : ''].filter(Boolean).join(' · ');
+      return '<div class="row" data-no="' + m.no + '"><div><h3>' + esc(m.usaha) + ' <span class="badge ' + (m.status === 'Baru' ? 'b-koreksi' : m.status === 'Dipakai' ? 'b-setuju' : 'b-tolak') + '">' +
+        (m.status === 'Baru' ? 'Menunggu' : m.status) + '</span></h3>' +
+        '<div class="meta">' + esc([m.bidang, ketuaDari(m.bidang).ketua ? 'Ketua bidang: ' + ketuaDari(m.bidang).ketua : ''].filter(Boolean).join(' · ')) + '</div>' +
+        '<div class="meta">Diisi oleh <b>' + esc(m.pengirim) + '</b> · ' + esc(m.waktu) + (m.diproses ? ' · diproses ' + esc(m.diproses) + ' oleh ' + esc(m.diprosesOleh) : '') + '</div>' +
+        '<div style="margin-top:6px">' + isi + '</div></div>' +
+        (m.status === 'Baru' ? '<div class="btns"><button class="btn btn-sm btn-primary" data-m="pakai">Pakai yang dicentang</button><button class="btn btn-sm btn-ghost" data-m="abaikan">Abaikan</button></div>' : '') +
+        '</div>';
+    }).join('') || '<div class="card" style="text-align:center;color:var(--muted)">Belum ada masukan' + (f === 'Baru' ? ' yang menunggu' : '') + '.</div>';
+  }
+  $('m-filter').addEventListener('change', renderMasukan);
+  $('b-masuk-muat').addEventListener('click', muatMasukan);
+  $('masuk-list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-m]'); if (!b) return;
+    const row = b.closest('[data-no]'); const no = Number(row.dataset.no);
+    const kolom = [...row.querySelectorAll('input[data-k]:checked')].map(x => x.dataset.k);
+    if (b.dataset.m === 'pakai' && !kolom.length) { toast('Centang minimal satu kolom yang dipakai.'); return; }
+    b.disabled = true;
+    try {
+      await api('admin.masukanProses', { kode: S.kode, no: no, aksi: b.dataset.m, kolom: kolom });
+      toast(b.dataset.m === 'pakai' ? 'Dipakai: data & sheet sudah diperbarui' : 'Masukan diabaikan');
+      await muatMasukan(); await reload(true);
+    } catch (ex) { toast(ex.message); b.disabled = false; }
+  });
+  // link & pesan untuk grup pengurus (super admin)
+  let kunciPengurus = '';
+  const urlPengurus = () => location.origin + '/isi?k=' + kunciPengurus;
+  async function muatLink(baru) {
+    try { kunciPengurus = (await api('admin.linkPengurus', { kode: S.kode, baru: !!baru })).kunci; $('link-url').value = urlPengurus(); }
+    catch (e) { toast(e.message); }
+  }
+  async function pesanGrup() {
+    const rows = (await api('pengurus.list', { k: kunciPengurus })).rows;
+    const per = KETUA_BIDANG.concat([{ bidang: 'Belum ada bidangnya di SK', ketua: '' }])
+      .map(k => [k, rows.filter(r => ketuaDari(r.bidang).bidang === k.bidang).length]).filter(x => x[1]);
+    return ['Yth. Bapak/Ibu Pengurus *HISWANA MIGAS DPC SURABAYA*,', '',
+      'Mohon bantuan untuk melengkapi data anggota yang masih belum lengkap (nama _owner_, nomor telepon, atau _email_). Berikut jumlah badan usaha per bidang:', '',
+      per.map(([k, n]) => '• *' + k.bidang + '*' + (k.ketua ? ' (Ketua: ' + k.ketua + ')' : '') + ': ' + n + ' badan usaha').join('\n'), '',
+      'Silakan buka link berikut, pilih badan usaha yang Bapak/Ibu ketahui, lalu isi data yang diketahui (boleh sebagian):', urlPengurus(), '',
+      'Isian akan diperiksa admin sebelum dipakai. Terima kasih atas bantuannya.'].join('\n');
+  }
+  async function salinTeks(txt) { try { await navigator.clipboard.writeText(txt); toast('Disalin'); } catch (e) { window.prompt('Salin teks ini:', txt); } }
+  $('b-link-salin').addEventListener('click', () => salinTeks(urlPengurus()));
+  $('b-link-pesan').addEventListener('click', async () => { try { salinTeks(await pesanGrup()); } catch (e) { toast(e.message); } });
+  $('b-link-baru').addEventListener('click', async () => {
+    if (!window.confirm('Buat link baru? Link lama yang sudah dibagikan tidak bisa dipakai lagi.')) return;
+    await muatLink(true); toast('Link baru dibuat');
+  });
+
   /* ---------- tab ---------- */
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
-    ['t-data', 't-rekap', 't-kelola'].forEach(id => show(id, id === t.dataset.tab));
+    ['t-data', 't-rekap', 't-kelola', 't-masuk'].forEach(id => show(id, id === t.dataset.tab));
     if (t.dataset.tab === 't-kelola') muatAdmin();
+    if (t.dataset.tab === 't-masuk') { muatMasukan(); if (sup()) muatLink(); }
   }));
 
   /* ---------- ringkasan ---------- */
@@ -577,7 +659,7 @@
       if (!confirm('Buat kode baru untuk ' + a.nama + '? Kode lamanya langsung tidak berlaku.')) return;
       try {
         const r = await api('admin.resetCode', { kode: S.kode, id: a.id }); S.admins = r.admins; renderAdmins();
-        if (a.id === S.me.id) { S.kode = r.kode; try { sessionStorage.setItem('adm', r.kode); } catch (x) {} }
+        if (a.id === S.me.id) { S.kode = r.kode; simpanSesi(r.kode); }
         tampilKode(r.admin, r.kode);
       } catch (ex) { toast(ex.message); }
     } else {
@@ -616,7 +698,11 @@
 
   /* ---------- mulai ---------- */
   let saved = null;
-  try { saved = sessionStorage.getItem('adm'); } catch (e) {}
+  try {
+    const x = JSON.parse(localStorage.getItem('adm_sesi') || 'null');
+    if (x && x.kode && x.exp > Date.now()) saved = x.kode; else localStorage.removeItem('adm_sesi');
+  } catch (e) {}
+  try { if (!saved) saved = sessionStorage.getItem('adm'); } catch (e) {}
   show('app-loading', false);
   if (saved) login(saved, true); else $('l-kode').focus();
 })();

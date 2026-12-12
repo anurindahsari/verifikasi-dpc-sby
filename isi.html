@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lengkapi Data Anggota · HISWANA MIGAS DPC SURABAYA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="app.css?v=20261212f">
+</head>
+<body>
+<header class="topbar"><div class="in">
+  <img class="logo" src="logo.png" alt="Logo HISWANA MIGAS">
+  <div class="brand"><b>HISWANA MIGAS DPC SURABAYA</b><span>Lengkapi Data Anggota · untuk Pengurus</span></div>
+</div></header>
+
+<main class="wrap">
+  <section id="v-gagal" class="card hidden">
+    <h1 style="font-size:22px">Link tidak bisa dibuka</h1>
+    <p class="lead" id="gagal-p"></p>
+  </section>
+
+  <section id="v-list" class="hidden">
+    <div class="card">
+      <span class="eyebrow">BANTU LENGKAPI DATA</span>
+      <h1 style="font-size:22px">Badan usaha yang datanya belum lengkap</h1>
+      <p class="lead">Pilih badan usaha yang Bapak/Ibu ketahui datanya, lalu isi <b>nama <i>owner</i></b>, <b>nomor telepon</b>, atau <b>alamat <i>email</i></b>. Boleh hanya satu kolom yang diketahui. Isian akan diperiksa admin sebelum dipakai.</p>
+      <div class="toolbar" style="margin-top:14px">
+        <input type="search" id="q" placeholder="Cari nama badan usaha atau no. SPBU" aria-label="Cari">
+        <select id="f-ketua" aria-label="Ketua bidang"><option value="">Semua bidang</option></select>
+        <select id="f-kota" aria-label="Kota"><option value="">Semua kota/kab.</option></select>
+      </div>
+      <p class="hint" id="count"></p>
+    </div>
+    <div id="groups"></div>
+  </section>
+
+  <section id="v-form" class="card hidden">
+    <span class="eyebrow">ISI DATA</span>
+    <button type="button" class="back" id="b-kembali">← Kembali ke daftar</button>
+    <h1 style="font-size:22px" id="f-usaha"></h1>
+    <p class="lead" id="f-meta"></p>
+    <div class="alert alert-info" id="f-kurang"></div>
+    <form id="f-isi" novalidate>
+      <label for="i-pengirim">Nama Anda (pengisi)</label>
+      <input id="i-pengirim" type="text" maxlength="80" required autocomplete="name" placeholder="Misalnya: Dimas">
+      <label for="i-nama">Nama <i>owner</i> <span class="hint" style="display:inline;font-weight:400">sesuai akta perubahan terbaru</span></label>
+      <input id="i-nama" type="text" maxlength="120">
+      <label for="i-telp">No. telepon / WhatsApp <i>owner</i></label>
+      <input id="i-telp" type="tel" inputmode="tel" maxlength="40" placeholder="0812 3456 7890">
+      <label for="i-email">Alamat <i>email</i></label>
+      <input id="i-email" type="email" maxlength="120" placeholder="nama@contoh.com">
+      <p class="hint">Isi minimal satu kolom data. Kolom yang tidak diketahui boleh dikosongkan.</p>
+      <div id="isi-err" class="alert alert-err hidden" role="alert"></div>
+      <div class="actions">
+        <button class="btn btn-primary btn-block" id="b-kirim" type="submit">Kirim ke admin</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="v-done" class="card done hidden">
+    <div class="ic">✓</div>
+    <h1 style="font-size:22px">Terima kasih</h1>
+    <p class="lead" id="done-p"></p>
+    <div class="actions"><button class="btn btn-primary btn-block" id="b-lagi" type="button">Isi badan usaha lain</button></div>
+  </section>
+
+  <div id="loading" class="spinner hidden" aria-label="Memuat"></div>
+  <p class="footer">Data yang dikirim hanya dipakai untuk verifikasi keanggotaan HISWANA MIGAS DPC Surabaya.</p>
+</main>
+
+<script src="config.js?v=20261212f"></script>
+<script src="api.js?v=20261212f"></script>
+<script src="isi.js?v=20261212f"></script>
+</body>
+</html>

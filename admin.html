@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap">
 <link rel="icon" href="logo.png">
-<link rel="stylesheet" href="app.css?v=20261212e">
+<link rel="stylesheet" href="app.css?v=20261212f">
 </head>
 <body>
 <header class="topbar"><div class="in">
@@ -39,8 +39,30 @@
   <nav class="tabs" role="tablist">
     <button type="button" class="tab on" data-tab="t-data">Data anggota</button>
     <button type="button" class="tab hidden" data-tab="t-rekap" id="tab-rekap">Ringkasan</button>
+    <button type="button" class="tab" data-tab="t-masuk" id="tab-masuk">Masukan pengurus <span class="badge b-koreksi hidden" id="masuk-n"></span></button>
     <button type="button" class="tab hidden" data-tab="t-kelola" id="tab-kelola">Kelola admin</button>
   </nav>
+
+  <section id="t-masuk" class="hidden">
+    <div class="card hidden" id="link-box">
+      <h2 style="font-size:17px">Link untuk grup pengurus</h2>
+      <p class="hint">Siapa pun yang punya link ini bisa memilih badan usaha yang datanya belum lengkap dan mengisi nama <i>owner</i>, telepon, atau <i>email</i> (boleh sebagian). Isian masuk ke tab ini dan baru dipakai setelah admin menyetujuinya.</p>
+      <input id="link-url" type="text" readonly aria-label="Link pengurus">
+      <div class="actions" style="flex-direction:row;flex-wrap:wrap;gap:8px">
+        <button type="button" class="btn btn-primary btn-sm" id="b-link-pesan">Salin pesan untuk grup</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="b-link-salin">Salin link saja</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="b-link-baru">Buat link baru</button>
+      </div>
+      <p class="hint" id="link-info"></p>
+    </div>
+    <div class="toolbar">
+      <select id="m-filter" aria-label="Status masukan">
+        <option value="Baru">Menunggu diproses</option><option value="Dipakai">Sudah dipakai</option><option value="Diabaikan">Diabaikan</option><option value="">Semua</option>
+      </select>
+      <button type="button" class="btn btn-ghost btn-sm" id="b-masuk-muat">Muat ulang</button>
+    </div>
+    <div id="masuk-list" class="list"></div>
+  </section>
 
   <section id="t-data">
   <div class="stats" id="stats"></div>
@@ -220,8 +242,8 @@
   </form>
 </div>
 
-<script src="config.js?v=20261212e"></script>
-<script src="api.js?v=20261212e"></script>
-<script src="admin.js?v=20261212e"></script>
+<script src="config.js?v=20261212f"></script>
+<script src="api.js?v=20261212f"></script>
+<script src="admin.js?v=20261212f"></script>
 </body>
 </html>

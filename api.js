@@ -28,3 +28,18 @@ function show(el, on) { (typeof el === 'string' ? $(el) : el).classList.toggle('
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+
+// Ketua bidang sesuai SK DPD V HISWANA MIGAS No. 083/Kpts/DPD.V/HM/2026
+const KETUA_BIDANG = [
+  { bidang: 'Bidang SPBU', ketua: 'Farizal Dwi Wicaksana, S.E.', isi: ['SPBU'] },
+  { bidang: 'Bidang LPG PSO', ketua: 'Aristiawan Dimas, S.T.', isi: ['LPG PSO'] },
+  { bidang: 'Bidang LPG NPSO', ketua: 'Mira Laksmi Muriani, S.E.', isi: ['LPG NON-PSO'] },
+  { bidang: 'Bidang SPPBE & BPT', ketua: 'Go Bowie Iskandar, S.E.', isi: ['SPPBE'] },
+  { bidang: 'Bidang Transportir & Bunker Service', ketua: 'Rachmat Calief Zulfikar, MBA.', isi: ['TRANSPORTIR', 'BUNKER SERVIS'] },
+  { bidang: 'Bidang Pelumas', ketua: 'Sia Budianto Eko Cahyono, S.T.', isi: ['PELUMAS'] },
+  { bidang: 'Bidang Aspal', ketua: 'Mulianti, S.T., M.T.', isi: ['ASPAL'] }
+];
+function ketuaDari(bidangUsaha) {
+  const b = String(bidangUsaha || '').trim().toUpperCase();
+  return KETUA_BIDANG.find(k => k.isi.indexOf(b) >= 0) || { bidang: 'Belum ada bidangnya di SK', ketua: '', isi: [] };
+}
