@@ -14,6 +14,7 @@
     ['Ditolak', 'Koreksi ditolak', 'b-tolak'],
     ['Nomor kosong', 'Tanpa nomor WA', 'b-tolak'],
     ['Tidak lengkap', 'Data tidak lengkap', 'b-tolak'],
+    ['Email default', 'Email default SPBU', 'b-tolak'],
     ['Tidak aktif', 'Dilaporkan tidak aktif', 'b-tolak'],
     ['Ganti pemilik', 'Dilaporkan ganti pemilik', 'b-koreksi']
   ];
@@ -148,6 +149,7 @@
     if (!lolosDasar(r)) return false;
     if (S.filter === 'Nomor kosong') { if (!noWa(r)) return false; }
     else if (S.filter === 'Tidak lengkap') { if (!kurang(r).length) return false; }
+    else if (S.filter === 'Email default') { if (!r.emailDefault) return false; }
     else if (S.filter === 'Tidak aktif') { if (!r.tidakAktif) return false; }
     else if (S.filter === 'Ganti pemilik') { if (!r.gantiPemilik) return false; }
     else if (S.filter !== 'Semua' && r.status !== S.filter) return false;
@@ -159,7 +161,7 @@
   }
   function hitungStatus(rows) {
     const o = {};
-    STATUS.forEach(([k]) => { o[k] = k === 'Semua' ? rows.length : k === 'Nomor kosong' ? rows.filter(noWa).length : k === 'Tidak lengkap' ? rows.filter(r => kurang(r).length).length : k === 'Tidak aktif' ? rows.filter(r => r.tidakAktif).length : k === 'Ganti pemilik' ? rows.filter(r => r.gantiPemilik).length : rows.filter(r => r.status === k).length; });
+    STATUS.forEach(([k]) => { o[k] = k === 'Semua' ? rows.length : k === 'Nomor kosong' ? rows.filter(noWa).length : k === 'Tidak lengkap' ? rows.filter(r => kurang(r).length).length : k === 'Email default' ? rows.filter(r => r.emailDefault).length : k === 'Tidak aktif' ? rows.filter(r => r.tidakAktif).length : k === 'Ganti pemilik' ? rows.filter(r => r.gantiPemilik).length : rows.filter(r => r.status === k).length; });
     return o;
   }
   function renderStats() {
@@ -190,7 +192,8 @@
         ? '<div class="ktag sudah">✓ SUDAH DIKIRIM' + (oleh ? ' oleh ' + esc(oleh) : '') +
           (r.dikirim ? ' · ' + esc(r.dikirim) + (hariLalu(r.dikirim) ? ' (' + esc(hariLalu(r.dikirim)) + ')' : '') : '') + '</div>'
         : '<div class="ktag belum">● BELUM ADA YANG MENGIRIM</div>';
-      const kr = kurang(r).length ? '<div class="kurang">Data belum lengkap: ' + esc(kurang(r).join(', ')) + '</div>' : '';
+      const kr = (kurang(r).length ? '<div class="kurang">Data belum lengkap: ' + esc(kurang(r).join(', ')) + '</div>' : '') +
+        (r.emailDefault ? '<div class="kurang">Email default SPBU' + (r.email ? ' (' + esc(r.email) + ')' : '') + ': anggota wajib mengganti dengan email aktif</div>' : '');
       const rowCls = noWa(r) && !sudahKirim(r) ? ' k-nowa' : sudahKirim(r) ? ' k-sudah' : ' k-belum';
       if (milikLain(r)) {
         const isiL = '<div>' + kirimInfo + '<h3>' + esc(r.usaha) + stBadge(r) + pjTag + '</h3>' + '<div class="meta">' + meta + '</div>' + kr + '</div>';

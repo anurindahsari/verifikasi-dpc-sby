@@ -24,6 +24,8 @@
     : d.status === 'Ditolak' ? ['Perlu dicek ulang', 'b-tolak'] : ['Belum dicek', 'b-belum'];
   const banyak = () => grup.length > 1;
   const EMAIL_OK = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim());
+  // email default SPBU (spbu+nomor@...) bukan email aktif: wajib diganti
+  const EMAIL_DEFAULT = v => /^spbu[\s._-]?\d{4,9}@/i.test(String(v || '').trim());
   // data lengkap & valid: 5 kolom terisi, telepon min. 9 digit, email berformat benar
   function kurangData(d) {
     const k = [];
@@ -32,6 +34,7 @@
     if (!String(d.alamat || '').trim()) k.push('alamat usaha');
     if (String(d.telp || '').replace(/\D/g, '').length < 9) k.push('nomor telepon');
     if (!EMAIL_OK(d.email)) k.push('alamat email');
+    else if (EMAIL_DEFAULT(d.email)) k.push('alamat email (masih email default SPBU, ganti dengan email aktif)');
     return k;
   }
 
@@ -76,8 +79,10 @@
     $('d-fields').innerHTML = FIELDS.map(([k, label]) => {
       const v = src[k];
       const salah = v && k === 'email' && !EMAIL_OK(v);
+      const def = v && k === 'email' && !salah && EMAIL_DEFAULT(v);
       return '<div class="f"><dt>' + label + '</dt>' +
-        (!v ? '<dd class="empty">Belum diisi — wajib dilengkapi</dd>' : salah ? '<dd class="empty">' + esc(v) + ' (format belum benar)</dd>' : '<dd>' + esc(v) + '</dd>') + '</div>';
+        (!v ? '<dd class="empty">Belum diisi — wajib dilengkapi</dd>' : salah ? '<dd class="empty">' + esc(v) + ' (format belum benar)</dd>'
+          : def ? '<dd class="empty">' + esc(v) + ' (<i>email</i> <i>default</i> SPBU — mohon ganti dengan <i>email</i> aktif)</dd>' : '<dd>' + esc(v) + '</dd>') + '</div>';
     }).join('');
     const kur = kurangData(data);
     $('b-benar').disabled = kur.length > 0;

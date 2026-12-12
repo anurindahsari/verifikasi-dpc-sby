@@ -53,6 +53,7 @@
     if (!d.nama && !d.telp && !d.email) { err('isi-err', 'Isi minimal satu: nama owner, telepon, atau email.'); return; }
     if (d.telp && d.telp.replace(/\D/g, '').length < 9) { err('isi-err', 'Nomor telepon belum benar. Contoh: 0812 3456 7890.'); return; }
     if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { err('isi-err', 'Alamat email belum benar.'); return; }
+    if (d.email && /^spbu[\s._-]?\d{4,9}@/i.test(d.email)) { err('isi-err', 'Email spbu+nomor SPBU adalah email default, bukan email aktif. Mohon isi email aktif milik pemilik atau badan usaha.'); return; }
     err('isi-err'); $('b-kirim').disabled = true;
     try {
       await api('pengurus.submit', Object.assign({ k: kunci, id: cur.id }, d));
