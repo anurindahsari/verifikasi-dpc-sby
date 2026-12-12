@@ -608,11 +608,14 @@
     const semua = S.rows || [];
     const per = KETUA_BIDANG.concat([{ bidang: 'Belum ada bidangnya di SK', ketua: '' }])
       .map(k => [k, rows.filter(r => ketuaDari(r.bidang).bidang === k.bidang).length, semua.filter(r => ketuaDari(r.bidang).bidang === k.bidang).length]).filter(x => x[1]);
+    const jam = new Date().getHours();
+    const salam = jam < 11 ? 'pagi' : jam < 15 ? 'siang' : jam < 18 ? 'sore' : 'malam';
     return ['Kepada Yth. Bapak/Ibu Pengurus *HISWANA MIGAS DPC SURABAYA*,', '',
+      "_Assalamu'alaikum Warahmatullahi Wabarakatuh._", 'Selamat ' + salam + ' Bapak/Ibu,', '',
       'Dalam rangka verifikasi data anggota untuk program Hai Hiswana DPP, masih terdapat data anggota yang kosong (nama _owner_, nomor telepon, atau _email_) dan perlu dilengkapi, dengan rincian per bidang sebagai berikut:', '',
       per.map(([k, n, t]) => '• *' + k.bidang + '*' + (k.ketua ? ' (Ketua: ' + k.ketua + ')' : '') + ': ' + n + (t ? ' dari ' + t : '') + ' badan usaha').join('\n'), '',
       'Mohon bantuan Bapak/Ibu untuk melengkapinya melalui link berikut. Cukup pilih badan usaha yang diketahui, lalu isi data yang tersedia (boleh sebagian):', urlPengurus(), '',
-      'Terima kasih.'].join('\n');
+      'Terima kasih atas perhatian dan bantuannya.', "_Wassalamu'alaikum Warahmatullahi Wabarakatuh._"].join('\n');
   }
   async function salinTeks(txt) { try { await navigator.clipboard.writeText(txt); toast('Disalin'); } catch (e) { window.prompt('Salin teks ini:', txt); } }
   $('b-link-salin').addEventListener('click', () => salinTeks(urlPengurus()));
