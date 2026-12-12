@@ -108,13 +108,36 @@
     view('v-data');
   }
   // mode laporan: bila salah satu dicentang, tombol konfirmasi diganti "Kirim laporan"
+  // laporan juga baru bisa dikirim bila data badan usaha lengkap & valid dan semua isian laporan terisi
+  function kurangLapor() {
+    const ganti = $('c-ganti').checked, src = data.baru || data;
+    const k = kurangData(Object.assign({}, src, ganti && $('o-nama').value.trim() ? { nama: $('o-nama').value.trim() } : {}));
+    if (ganti && !$('o-nama').value.trim()) k.push('nama owner baru');
+    if (ganti && $('o-telp').value.replace(/\D/g, '').length < 9) k.push('nomor telepon owner baru');
+    if (!$('o-catatan').value.trim()) k.push('keterangan untuk admin');
+    return k;
+  }
   function modeLapor() {
     const on = $('c-tidakaktif').checked || $('c-ganti').checked;
     show('ganti-box', $('c-ganti').checked);
     show('lapor-ket-box', on);
     show('aksi-data', !on); show('aksi-lapor', on);
-    show('d-kurang', !on && kurangData(data).length > 0);
+    if (on) {
+      const k = kurangLapor(), dataKurang = kurangData(data.baru || data).filter(x => !($('c-ganti').checked && x === 'nama pemilik')).length > 0;
+      $('b-lapor').disabled = k.length > 0;
+      show('b-lengkapi2', dataKurang);
+      $('d-kurang').innerHTML = k.length ? '<b>Belum bisa dikirim, masih kosong / belum valid:</b> ' + esc(k.join(', ')).replace('email', '<i>email</i>').replace(/owner/g, '<i>owner</i>') +
+        '.' + (dataKurang ? ' Lengkapi data badan usaha dulu lewat <b>Lengkapi / perbaiki data</b>.' : '') : '';
+      show('d-kurang', k.length > 0);
+    } else {
+      const kur = kurangData(data);
+      $('d-kurang').innerHTML = kur.length ? '<b>Data belum lengkap atau belum valid:</b> ' + esc(kur.join(', ')).replace('email', '<i>email</i>') +
+        '. Tombol <b>Data sudah benar</b> baru bisa ditekan setelah semua data terisi. Tekan <b>Lengkapi / perbaiki data</b>.' : '';
+      show('d-kurang', kur.length > 0);
+    }
   }
+  ['o-nama', 'o-telp', 'o-catatan'].forEach(id => $(id).addEventListener('input', modeLapor));
+  $('b-lengkapi2').addEventListener('click', () => $('b-perbaiki').click());
   $('c-tidakaktif').addEventListener('change', modeLapor);
   $('c-ganti').addEventListener('change', modeLapor);
   $('b-lapor').addEventListener('click', async () => {
@@ -122,13 +145,15 @@
     const ganti = $('c-ganti').checked, nama = $('o-nama').value.trim(), telp = $('o-telp').value.trim();
     if (ganti && !nama) { err('data-err', 'Nama owner baru wajib diisi.'); return; }
     if (ganti && telp.replace(/\D/g, '').length < 9) { err('data-err', 'Nomor telepon owner baru belum benar. Contoh: 0812 3456 7890.'); return; }
+    const k = kurangLapor();
+    if (k.length) { modeLapor(); return; }
     $('b-lapor').disabled = true;
     try {
       terima(await api('member.report', { t: token, id: data.id, tidakAktif: $('c-tidakaktif').checked, gantiPemilik: ganti,
         ownerNama: nama, ownerTelp: telp, catatan: $('o-catatan').value.trim() }));
       selesai('Terima kasih, laporan sudah terkirim', 'Laporan untuk ' + (data.usaha || 'badan usaha ini') + ' akan diperiksa admin HISWANA MIGAS DPC Surabaya.');
     } catch (e) { err('data-err', e.message); }
-    finally { $('b-lapor').disabled = false; }
+    finally { $('b-lapor').disabled = kurangLapor().length > 0; }
   });
   $('b-kembali').addEventListener('click', renderList);
 
@@ -196,7 +221,8 @@
       telp: $('e-telp').value.trim(), email: $('e-email').value.trim(), catatan: $('e-catatan').value.trim()
     };
     const kur = kurangData(d);
-    if (kur.length) { err('edit-err', 'Semua data wajib diisi dengan benar. Belum lengkap / belum valid: ' + kur.join(', ') + '.'); return; }
+    if (!d.catatan) kur.push('catatan untuk admin');
+    if (kur.length) { err('edit-err', 'Semua kolom wajib diisi dengan benar. Belum lengkap / belum valid: ' + kur.join(', ') + '.'); return; }
     err('edit-err');
     $('b-kirim').disabled = true;
     try {

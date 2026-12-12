@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap">
 <link rel="icon" href="logo.png">
-<link rel="stylesheet" href="app.css?v=20261212d">
+<link rel="stylesheet" href="app.css?v=20261212e">
 </head>
 <body>
 <header class="topbar"><div class="in">
@@ -73,6 +73,7 @@
         <button class="btn btn-ghost btn-block" id="b-perbaiki" type="button">Ada yang perlu diperbaiki</button>
       </div>
       <div class="actions hidden" id="aksi-lapor">
+        <button class="btn btn-ghost btn-block hidden" id="b-lengkapi2" type="button">Lengkapi / perbaiki data</button>
         <button class="btn btn-primary btn-block" id="b-lapor" type="button">Kirim laporan ke admin</button>
       </div>
       <div id="data-err" class="alert alert-err hidden" role="alert"></div>
@@ -96,7 +97,7 @@
       <label for="e-email">Alamat <i>email</i></label>
       <input id="e-email" type="email" maxlength="120" required placeholder="nama@contoh.com">
       <label for="e-catatan">Catatan untuk admin</label>
-      <textarea id="e-catatan" maxlength="500" placeholder="Misalnya: pemilik sudah berganti sejak 2025"></textarea>
+      <textarea id="e-catatan" maxlength="500" required placeholder="Jelaskan apa yang diperbaiki, misalnya: alamat pindah sejak 2025"></textarea>
       <div id="edit-err" class="alert alert-err hidden" role="alert"></div>
       <div class="actions">
         <button class="btn btn-primary btn-block" id="b-kirim" type="submit">Kirim perbaikan</button>
@@ -120,8 +121,8 @@
   <p class="footer">Pertanyaan? Hubungi sekretariat HISWANA MIGAS DPC Surabaya.</p>
 </main>
 
-<script src="config.js?v=20261212d"></script>
-<script src="api.js?v=20261212d"></script>
-<script src="member.js?v=20261212d"></script>
+<script src="config.js?v=20261212e"></script>
+<script src="api.js?v=20261212e"></script>
+<script src="member.js?v=20261212e"></script>
 </body>
 </html>
