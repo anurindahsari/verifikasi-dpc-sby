@@ -19,6 +19,8 @@
   ];
   const sudahKirim = r => !!r.dikirimOleh || r.status !== 'Belum dikirim';
   // tanpa nomor WA: dipisahkan dari pembagian dan dari daftar kirim
+  // dipegang admin lain: tidak bisa dikirim/diubah sebelum diambil alih (berlaku juga untuk super admin)
+  const milikLain = r => r.lain || !!(r.pjId && S.me && r.pjId !== S.me.id);
   const noWa = r => r.lain ? (r.kurang || []).indexOf('No. WA') >= 0 : !r.wa;
   const kurang = r => r.kurang || [];
   // status "Belum dikirim"/"Terkirim" sudah terwakili tanda kirim, jadi badge hanya untuk status jawaban
@@ -162,7 +164,7 @@
   // yang belum ada yang mengirimi pesan selalu di atas; yang sudah turun ke bawah
   function tampil() {
     return S.rows.filter(cocok).map((r, i) => [r, i])
-      .sort((a, b) => (noWa(a[0]) - noWa(b[0])) || (sudahKirim(a[0]) - sudahKirim(b[0])) || (!!a[0].lain - !!b[0].lain) || (a[1] - b[1]))
+      .sort((a, b) => (noWa(a[0]) - noWa(b[0])) || (sudahKirim(a[0]) - sudahKirim(b[0])) || (milikLain(a[0]) - milikLain(b[0])) || (a[1] - b[1]))
       .map(x => x[0]);
   }
   function render() {
@@ -183,9 +185,11 @@
         : '<div class="ktag belum">● BELUM ADA YANG MENGIRIM</div>';
       const kr = kurang(r).length ? '<div class="kurang">Data belum lengkap: ' + esc(kurang(r).join(', ')) + '</div>' : '';
       const rowCls = noWa(r) && !sudahKirim(r) ? ' k-nowa' : sudahKirim(r) ? ' k-sudah' : ' k-belum';
-      if (r.lain) {
-        return '<div class="row lain' + rowCls + '" data-id="' + r.id + '"><div>' + kirimInfo + '<h3>' + esc(r.usaha) + stBadge(r) + pjTag + '</h3>' +
-          '<div class="meta">' + meta + '</div>' + kr + '</div><div class="btns"><span class="meta">Dipegang ' + esc(r.pj) + '</span></div></div>';
+      if (milikLain(r)) {
+        const isiL = '<div>' + kirimInfo + '<h3>' + esc(r.usaha) + stBadge(r) + pjTag + '</h3>' + '<div class="meta">' + meta + '</div>' + kr + '</div>';
+        return '<div class="row lain' + rowCls + (S.sel.has(r.id) ? ' sel' : '') + '" data-id="' + r.id + '">' +
+          (sup() ? '<label class="pick"><input type="checkbox" data-a="sel"' + (S.sel.has(r.id) ? ' checked' : '') + ' aria-label="Pilih ' + esc(r.usaha) + '">' + isiL + '</label>' : isiL) +
+          '<div class="btns"><span class="meta">Bagian ' + esc(r.pj) + '</span><button class="btn btn-sm btn-ghost" data-a="ambil">Ambil alih</button></div></div>';
       }
       const info = [];
       if (r.dijawab) info.push('Dijawab ' + r.dijawab);
@@ -238,8 +242,11 @@
     const b = e.target.closest('[data-a]'); if (!b) return;
     const row = b.closest('.row'); if (!row) return;
     const r = byId(row.dataset.id);
-    if (!r || r.lain) return;
+    if (!r) return;
     const a = b.dataset.a;
+    if (a === 'ambil') { e.preventDefault(); ambilAlih(r); return; }
+    if (a === 'sel' && r.lain) return;
+    if (a !== 'sel' && milikLain(r)) return;
     if (a === 'sel') {
       if (b.checked) S.sel.add(r.id); else S.sel.delete(r.id);
       row.classList.toggle('sel', b.checked); renderSel(); return;
@@ -259,10 +266,10 @@
 
   /* ---------- kirim WA ---------- */
   function kirim(r) {
-    if (!r.wa || r.lain) return;
+    if (!r.wa || milikLain(r)) return;
     const jenis = perluPengingat(r) ? 'pengingat' : 'pesan';
     window.open('https://wa.me/' + r.wa + '?text=' + encodeURIComponent(pesan(r)), '_blank', 'noopener');
-    const grup = S.rows.filter(x => !x.lain && x.wa === r.wa && (x === r || !x.pjId || x.pjId === S.me.id || sup()));
+    const grup = S.rows.filter(x => !x.lain && x.wa === r.wa && (x === r || !x.pjId || x.pjId === S.me.id));
     const lama = grup.map(x => ({ x: x, status: x.status, dikirim: x.dikirim, dikirimOleh: x.dikirimOleh, pjId: x.pjId, pj: x.pj }));
     grup.forEach(x => {
       if (x.status === 'Belum dikirim') x.status = 'Terkirim';
@@ -276,7 +283,7 @@
       .catch(e => { lama.forEach(l => Object.assign(l.x, { status: l.status, dikirim: l.dikirim, dikirimOleh: l.dikirimOleh, pjId: l.pjId, pj: l.pj })); render(); toast('Belum tersimpan: ' + e.message); });
   }
   $('b-next').addEventListener('click', () => {
-    const boleh = x => !x.lain && x.status === 'Belum dikirim' && x.wa && (!x.pjId || x.pjId === S.me.id);
+    const boleh = x => !milikLain(x) && x.status === 'Belum dikirim' && x.wa;
     const r = tampil().find(boleh);
     if (!r) { toast('Tidak ada data belum dikirim (bagian Anda / belum dipegang) untuk filter ini.'); return; }
     kirim(r);
@@ -512,6 +519,18 @@
     } catch (ex) { err('auto-err', ex.message); }
     finally { $('b-auto-ok').disabled = false; }
   });
+
+  /* ---------- ambil alih bagian admin lain ---------- */
+  async function ambilAlih(r) {
+    const n = r.wa ? S.rows.filter(x => x.wa && x.wa === r.wa).length : 1;
+    if (!window.confirm('Ambil alih ' + r.usaha + ' dari ' + (r.pj || 'admin lain') + '?' + (n > 1 ? '\n\n' + n + ' badan usaha dengan nomor WA yang sama ikut pindah.' : '') +
+      '\n\nSetelah ini, badan usaha tersebut menjadi bagian Anda dan ' + (r.pj || 'admin lain') + ' tidak bisa lagi mengirim WA atau meninjaunya.')) return;
+    try {
+      await api('admin.ambil', { kode: S.kode, id: r.id });
+      toast('Sekarang menjadi bagian Anda');
+      await reload(true);
+    } catch (ex) { toast(ex.message); }
+  }
 
   /* ---------- sesi: tetap masuk 1 hari ---------- */
   const SATU_HARI = 24 * 60 * 60 * 1000;
