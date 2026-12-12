@@ -13,7 +13,9 @@
     ['Disetujui', 'Koreksi disetujui', 'b-setuju'],
     ['Ditolak', 'Koreksi ditolak', 'b-tolak'],
     ['Nomor kosong', 'Tanpa nomor WA', 'b-tolak'],
-    ['Tidak lengkap', 'Data tidak lengkap', 'b-tolak']
+    ['Tidak lengkap', 'Data tidak lengkap', 'b-tolak'],
+    ['Tidak aktif', 'Dilaporkan tidak aktif', 'b-tolak'],
+    ['Ganti pemilik', 'Dilaporkan ganti pemilik', 'b-koreksi']
   ];
   const sudahKirim = r => !!r.dikirimOleh || r.status !== 'Belum dikirim';
   // tanpa nomor WA: dipisahkan dari pembagian dan dari daftar kirim
@@ -135,6 +137,8 @@
     if (!lolosDasar(r)) return false;
     if (S.filter === 'Nomor kosong') { if (!noWa(r)) return false; }
     else if (S.filter === 'Tidak lengkap') { if (!kurang(r).length) return false; }
+    else if (S.filter === 'Tidak aktif') { if (!r.tidakAktif) return false; }
+    else if (S.filter === 'Ganti pemilik') { if (!r.gantiPemilik) return false; }
     else if (S.filter !== 'Semua' && r.status !== S.filter) return false;
     if (S.q) {
       const hay = [r.usaha, r.nama, r.wa, lokal(r.wa), r.spbu, r.spbu.replace(/\D/g, ''), r.alamat, r.email, r.pj, r.kota].join(' ').toLowerCase();
@@ -144,7 +148,7 @@
   }
   function hitungStatus(rows) {
     const o = {};
-    STATUS.forEach(([k]) => { o[k] = k === 'Semua' ? rows.length : k === 'Nomor kosong' ? rows.filter(noWa).length : k === 'Tidak lengkap' ? rows.filter(r => kurang(r).length).length : rows.filter(r => r.status === k).length; });
+    STATUS.forEach(([k]) => { o[k] = k === 'Semua' ? rows.length : k === 'Nomor kosong' ? rows.filter(noWa).length : k === 'Tidak lengkap' ? rows.filter(r => kurang(r).length).length : k === 'Tidak aktif' ? rows.filter(r => r.tidakAktif).length : k === 'Ganti pemilik' ? rows.filter(r => r.gantiPemilik).length : rows.filter(r => r.status === k).length; });
     return o;
   }
   function renderStats() {
@@ -185,15 +189,19 @@
       if (r.diproses) info.push((r.status === 'Ditolak' ? 'Ditolak ' : 'Disetujui ') + r.diproses + (r.diprosesOleh ? ' oleh ' + r.diprosesOleh : ''));
       const labelWa = r.status === 'Belum dikirim' ? 'Kirim WA' : perluPengingat(r) ? 'Kirim pengingat' : 'Kirim ulang WA';
       const grp = r.grup ? '<div class="grp">Nomor ini terdaftar untuk ' + r.grup.length + ' badan usaha · 1 pesan untuk semua</div>' : '';
+      const lapor = (r.tidakAktif ? '<div class="lapor">⚠ Dilaporkan anggota: badan usaha sudah <b>tidak aktif</b></div>' : '') +
+        (r.gantiPemilik ? '<div class="lapor">⚠ Dilaporkan anggota: <b>sudah ganti kepemilikan</b> · owner baru: ' + esc(r.ownerBaru || '–') + (r.telpOwnerBaru ? ' · ' + esc(fmtHp(r.telpOwnerBaru)) : '') + '</div>' : '');
+      const riw = r.status === 'Disetujui' ? blokRiwayat(r) : '';
       const isi = '<div>' + kirimInfo + '<h3>' + esc(r.usaha) + stBadge(r) + pjTag + '</h3>' +
         '<div class="meta">' + meta + '</div>' +
         '<div class="who">' + (r.nama ? esc(r.nama) : '<span style="color:var(--muted)">Nama pemilik kosong</span>') + ' · ' +
-        (r.wa ? esc(fmtHp(r.wa)) : '<span class="bad">Nomor WA kosong</span>') + '</div>' + grp + kr +
+        (r.wa ? esc(fmtHp(r.wa)) : '<span class="bad">Nomor WA kosong</span>') + '</div>' + grp + lapor + riw + kr +
         (info.length ? '<div class="meta">' + esc(info.join(' · ')) + '</div>' : '') + '</div>';
       return '<div class="row' + rowCls + (S.sel.has(r.id) ? ' sel' : '') + '" data-id="' + r.id + '">' +
         (sup() ? '<label class="pick"><input type="checkbox" data-a="sel"' + (S.sel.has(r.id) ? ' checked' : '') + ' aria-label="Pilih ' + esc(r.usaha) + '">' + isi + '</label>' : isi) +
         '<div class="btns">' +
         (r.status === 'Ada koreksi' ? '<button class="btn btn-sm btn-yellow" data-a="review">Tinjau koreksi</button>' : '') +
+        (r.status === 'Disetujui' ? '<button class="btn btn-sm btn-ghost" data-a="unapprove">Kembalikan ke Perlu ditinjau</button>' : '') +
         (r.wa ? '<button class="btn btn-sm btn-wa" data-a="wa">' + labelWa + '</button>' +
           '<button class="btn btn-sm btn-ghost" data-a="copy">Salin pesan</button>' : '') +
         '<button class="btn btn-sm btn-ghost" data-a="recip">' + (r.wa ? 'Ubah penerima' : 'Isi nomor WA') + '</button>' +
@@ -239,6 +247,7 @@
     else if (a === 'recip') bukaRecip(r);
     else if (a === 'review') bukaReview(r);
     else if (a === 'nowa') tandaiNoWa(r);
+    else if (a === 'unapprove') kembalikan(r);
   });
   $('sel-all').addEventListener('change', e => {
     tampil().forEach(r => { if (r.lain) return; if (e.target.checked) S.sel.add(r.id); else S.sel.delete(r.id); });
@@ -302,6 +311,29 @@
     finally { $('b-recip').disabled = false; }
   });
 
+  /* ---------- riwayat perubahan & kembalikan ke perlu ditinjau ---------- */
+  const LABEL_KOLOM = { usaha: 'Nama badan usaha', nama: 'Nama pemilik', telp: 'No. telepon', alamat: 'Alamat usaha', email: 'Alamat <i>email</i>' };
+  function blokRiwayat(r) {
+    const h = r.riwayat;
+    if (!h || !h.lama) return '<div class="riw"><b>Riwayat perubahan</b><div class="meta">Disetujui ' + esc(r.diproses || '') + (r.diprosesOleh ? ' oleh ' + esc(r.diprosesOleh) : '') +
+      '. Rincian data sebelumnya tidak tersimpan karena disetujui sebelum fitur riwayat tersedia.</div></div>';
+    const tampil = (k, v) => k === 'telp' ? lokal(String(v || '')) : String(v || '');
+    const beda = Object.keys(LABEL_KOLOM).filter(k => tampil(k, h.lama[k]).trim() !== tampil(k, h.baru[k]).trim());
+    return '<div class="riw"><b>Riwayat perubahan</b> <span class="meta">· disetujui ' + esc(h.waktu || '') + (h.oleh ? ' oleh ' + esc(h.oleh) : '') + '</span>' +
+      (beda.length ? '<ul>' + beda.map(k => '<li><span class="meta">' + LABEL_KOLOM[k] + ':</span> <s>' + (esc(tampil(k, h.lama[k])) || '<i>kosong</i>') + '</s> → <b>' +
+        (esc(tampil(k, h.baru[k])) || '<i>kosong</i>') + '</b></li>').join('') + '</ul>' : '<div class="meta">Tidak ada data yang berubah.</div>') + '</div>';
+  }
+  async function kembalikan(r) {
+    if (!window.confirm('Kembalikan ' + r.usaha + ' ke "Perlu ditinjau"?\n\n' + (r.riwayat && r.riwayat.lama
+      ? 'Data di sheet (tab VERIFIKASI dan tab asal) dikembalikan ke data sebelum disetujui. Perbaikan dari anggota tetap tersimpan untuk ditinjau ulang.'
+      : 'Data sebelum disetujui tidak tersimpan, jadi isi sheet tetap seperti sekarang; hanya statusnya yang kembali ke Perlu ditinjau.'))) return;
+    try {
+      const x = await api('admin.unapprove', { kode: S.kode, id: r.id });
+      toast(x.dataDikembalikan ? 'Dikembalikan ke Perlu ditinjau, data lama dipulihkan' : 'Dikembalikan ke Perlu ditinjau');
+      await reload(true);
+    } catch (ex) { toast(ex.message); }
+  }
+
   /* ---------- tinjau koreksi ---------- */
   const KOLOM = [['usaha', 'Nama badan usaha'], ['nama', 'Nama pemilik'], ['alamat', 'Alamat usaha'], ['telp', 'No. telepon'], ['email', 'Alamat <i>email</i>']];
   function bukaReview(r) {
@@ -317,6 +349,11 @@
     const n = $('review-note');
     n.textContent = r.baru.catatan ? 'Catatan anggota: ' + r.baru.catatan : '';
     show(n, !!r.baru.catatan);
+    const lp = $('review-lapor');
+    lp.innerHTML = (r.tidakAktif ? '<div>⚠ Anggota melaporkan badan usaha ini <b>sudah tidak aktif</b>.</div>' : '') +
+      (r.gantiPemilik ? '<div>⚠ Anggota melaporkan badan usaha ini <b>sudah ganti kepemilikan</b>. Owner baru: <b>' + esc(r.ownerBaru || '–') + '</b>' +
+        (r.telpOwnerBaru ? ', telepon <b>' + esc(fmtHp(r.telpOwnerBaru)) + '</b>' : '') + '. Jika disetujui, nama pemilik diganti menjadi owner baru.</div>' : '');
+    show(lp, !!(r.tidakAktif || r.gantiPemilik));
     modal('m-review', true);
   }
   async function proses(action) {

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap">
 <link rel="icon" href="logo.png">
-<link rel="stylesheet" href="app.css?v=20261212c">
+<link rel="stylesheet" href="app.css?v=20261212d">
 </head>
 <body>
 <header class="topbar"><div class="in">
@@ -53,9 +53,27 @@
       <div id="d-kurang" class="alert alert-err hidden" style="margin-top:14px"></div>
       <div class="alert alert-info" style="margin-top:14px">Sebelum menekan <b>Data sudah benar</b>, pastikan <b>semua data terisi lengkap</b> (tidak ada yang kosong), <b>sesuai kondisi terbaru</b>, dan <b>valid</b>. Nama pemilik ditulis sesuai nama pemilik (<i>owner</i>) pada akta perubahan perusahaan yang terbaru.</div>
       <p class="hint" style="margin-top:10px">Konfirmasi hanya tercatat lewat halaman ini. Balasan lewat WhatsApp (misalnya "sudah") tidak tercatat di sistem.</p>
-      <div class="actions">
+      <div class="lapor-box">
+        <p class="lapor-h">Ada perubahan status badan usaha?</p>
+        <label class="chk"><input type="checkbox" id="c-tidakaktif"> Badan usaha ini sudah tidak aktif</label>
+        <label class="chk"><input type="checkbox" id="c-ganti"> Badan usaha ini sudah ganti kepemilikan</label>
+        <div id="ganti-box" class="hidden">
+          <label for="o-nama">Nama <i>owner</i> baru <span class="hint" style="display:inline;font-weight:400">sesuai akta perubahan terbaru</span></label>
+          <input id="o-nama" type="text" maxlength="120" autocomplete="name">
+          <label for="o-telp">No. telepon / WhatsApp <i>owner</i> baru</label>
+          <input id="o-telp" type="tel" inputmode="tel" maxlength="40" placeholder="0812 3456 7890">
+        </div>
+        <div id="lapor-ket-box" class="hidden">
+          <label for="o-catatan">Keterangan untuk admin</label>
+          <textarea id="o-catatan" maxlength="500" placeholder="Misalnya: tidak beroperasi sejak 2025 / dijual ke PT ..."></textarea>
+        </div>
+      </div>
+      <div class="actions" id="aksi-data">
         <button class="btn btn-primary btn-block" id="b-benar" type="button">✓ Data sudah benar</button>
         <button class="btn btn-ghost btn-block" id="b-perbaiki" type="button">Ada yang perlu diperbaiki</button>
+      </div>
+      <div class="actions hidden" id="aksi-lapor">
+        <button class="btn btn-primary btn-block" id="b-lapor" type="button">Kirim laporan ke admin</button>
       </div>
       <div id="data-err" class="alert alert-err hidden" role="alert"></div>
     </div>
@@ -102,8 +120,8 @@
   <p class="footer">Pertanyaan? Hubungi sekretariat HISWANA MIGAS DPC Surabaya.</p>
 </main>
 
-<script src="config.js?v=20261212c"></script>
-<script src="api.js?v=20261212c"></script>
-<script src="member.js?v=20261212c"></script>
+<script src="config.js?v=20261212d"></script>
+<script src="api.js?v=20261212d"></script>
+<script src="member.js?v=20261212d"></script>
 </body>
 </html>

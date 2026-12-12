@@ -88,6 +88,10 @@
     if (data.status === 'Dikonfirmasi' || data.status === 'Disetujui') {
       st.classList.add('alert-ok');
       st.textContent = 'Data ini sudah dikonfirmasi' + (data.dijawab ? ' pada ' + data.dijawab : '') + '. Anda masih bisa memperbaikinya jika ada perubahan.';
+    } else if (data.status === 'Ada koreksi' && (data.tidakAktif || data.gantiPemilik)) {
+      st.classList.add('alert-info');
+      st.textContent = 'Laporan Anda sudah terkirim dan sedang diperiksa admin: ' + [data.tidakAktif ? 'badan usaha sudah tidak aktif' : '',
+        data.gantiPemilik ? 'ganti kepemilikan (owner baru: ' + (data.ownerBaru || '-') + ')' : ''].filter(Boolean).join(' dan ') + '.';
     } else if (data.status === 'Ada koreksi') {
       st.classList.add('alert-info');
       st.textContent = 'Perbaikan Anda sudah terkirim dan sedang diperiksa admin. Yang tampil di bawah adalah data hasil perbaikan Anda.';
@@ -97,9 +101,35 @@
     } else {
       st.classList.add('hidden');
     }
+    $('c-tidakaktif').checked = !!data.tidakAktif; $('c-ganti').checked = !!data.gantiPemilik;
+    $('o-nama').value = data.ownerBaru || ''; $('o-telp').value = data.telpOwnerBaru || ''; $('o-catatan').value = '';
+    modeLapor();
     err('data-err');
     view('v-data');
   }
+  // mode laporan: bila salah satu dicentang, tombol konfirmasi diganti "Kirim laporan"
+  function modeLapor() {
+    const on = $('c-tidakaktif').checked || $('c-ganti').checked;
+    show('ganti-box', $('c-ganti').checked);
+    show('lapor-ket-box', on);
+    show('aksi-data', !on); show('aksi-lapor', on);
+    show('d-kurang', !on && kurangData(data).length > 0);
+  }
+  $('c-tidakaktif').addEventListener('change', modeLapor);
+  $('c-ganti').addEventListener('change', modeLapor);
+  $('b-lapor').addEventListener('click', async () => {
+    err('data-err');
+    const ganti = $('c-ganti').checked, nama = $('o-nama').value.trim(), telp = $('o-telp').value.trim();
+    if (ganti && !nama) { err('data-err', 'Nama owner baru wajib diisi.'); return; }
+    if (ganti && telp.replace(/\D/g, '').length < 9) { err('data-err', 'Nomor telepon owner baru belum benar. Contoh: 0812 3456 7890.'); return; }
+    $('b-lapor').disabled = true;
+    try {
+      terima(await api('member.report', { t: token, id: data.id, tidakAktif: $('c-tidakaktif').checked, gantiPemilik: ganti,
+        ownerNama: nama, ownerTelp: telp, catatan: $('o-catatan').value.trim() }));
+      selesai('Terima kasih, laporan sudah terkirim', 'Laporan untuk ' + (data.usaha || 'badan usaha ini') + ' akan diperiksa admin HISWANA MIGAS DPC Surabaya.');
+    } catch (e) { err('data-err', e.message); }
+    finally { $('b-lapor').disabled = false; }
+  });
   $('b-kembali').addEventListener('click', renderList);
 
   function selesai(judul, isi) {
