@@ -73,6 +73,7 @@
       const p = pecahanDari(x.usaha); if (p.catatan) { x.usaha = p.nama; x.pecahan = x.pecahan || p.catatan; }
       if (x.baru && x.baru.usaha) x.baru.usaha = tanpaPecahan(x.baru.usaha);
       if (x.grup) x.grup = x.grup.map(tanpaPecahan);
+      if (x.emailDefault === undefined) x.emailDefault = /^spbu[\s._-]?\d{4,9}@/i.test(String(x.email || '').trim());
     });
     if (r.ringkasan && r.ringkasan.status) {
       const st = r.ringkasan.status;
