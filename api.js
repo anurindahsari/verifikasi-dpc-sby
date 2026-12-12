@@ -43,3 +43,11 @@ function ketuaDari(bidangUsaha) {
   const b = String(bidangUsaha || '').trim().toUpperCase();
   return KETUA_BIDANG.find(k => k.isi.indexOf(b) >= 0) || { bidang: 'Belum ada bidangnya di SK', ketua: '', isi: [] };
 }
+
+// Nama badan usaha tanpa keterangan "pecahan" (WA & halaman anggota); keterangannya hanya untuk catatan admin
+function pecahanDari(s) {
+  const t = String(s == null ? '' : s).trim();
+  const m = t.match(/\s*(?:[-–(]\s*)?pecahan\b\s*([^)]*)\)?\s*$/i);
+  return m && m.index > 0 ? { nama: t.slice(0, m.index).trim(), catatan: m[1].trim() } : { nama: t, catatan: '' };
+}
+function tanpaPecahan(s) { return pecahanDari(s).nama; }

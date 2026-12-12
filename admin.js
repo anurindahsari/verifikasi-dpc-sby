@@ -67,6 +67,12 @@
   function terima(r) {
     // "Dibuka" tidak ditampilkan terpisah: cukup "Terkirim"
     r.rows.forEach(x => { if (x.status === 'Dibuka') x.status = 'Terkirim'; });
+    // nama tanpa "pecahan" (juga bila server belum mengirimnya terpisah)
+    r.rows.forEach(x => {
+      const p = pecahanDari(x.usaha); if (p.catatan) { x.usaha = p.nama; x.pecahan = x.pecahan || p.catatan; }
+      if (x.baru && x.baru.usaha) x.baru.usaha = tanpaPecahan(x.baru.usaha);
+      if (x.grup) x.grup = x.grup.map(tanpaPecahan);
+    });
     if (r.ringkasan && r.ringkasan.status) {
       const st = r.ringkasan.status;
       st['Terkirim'] = (st['Terkirim'] || 0) + (st['Dibuka'] || 0); delete st['Dibuka'];
@@ -146,7 +152,7 @@
     else if (S.filter === 'Ganti pemilik') { if (!r.gantiPemilik) return false; }
     else if (S.filter !== 'Semua' && r.status !== S.filter) return false;
     if (S.q) {
-      const hay = [r.usaha, r.nama, r.wa, lokal(r.wa), r.spbu, r.spbu.replace(/\D/g, ''), r.alamat, r.email, r.pj, r.kota].join(' ').toLowerCase();
+      const hay = [r.usaha, r.pecahan, r.nama, r.wa, lokal(r.wa), r.spbu, r.spbu.replace(/\D/g, ''), r.alamat, r.email, r.pj, r.kota].join(' ').toLowerCase();
       if (S.q.split(/\s+/).some(w => hay.indexOf(w) < 0)) return false;
     }
     return true;
@@ -174,7 +180,8 @@
     S.rows.forEach(r => { if (r.wa) perWa[r.wa] = (perWa[r.wa] || 0) + 1; });
     $('count').textContent = list.length + ' badan usaha' + (list.length > S.limit ? ' · menampilkan ' + S.limit + ' pertama' : '');
     $('list').innerHTML = list.slice(0, S.limit).map(r => {
-      const meta = esc([r.bidang, r.kota, r.spbu ? 'No. SPBU ' + r.spbu : ''].filter(Boolean).join(' · '));
+      const meta = esc([r.bidang, r.kota, r.spbu ? 'No. SPBU ' + r.spbu : ''].filter(Boolean).join(' · ')) +
+        (r.pecahan ? ' · <span class="pecahan" title="Catatan admin: tidak ditampilkan di WA dan halaman anggota">Pecahan: ' + esc(r.pecahan) + '</span>' : '');
       const pjTag = noWa(r) && !sudahKirim(r) ? '<span class="pj none">Tidak dibagi</span>' : r.pj ? '<span class="pj">' + esc(r.pj === S.me.nama ? 'Saya' : r.pj) + '</span>' : '<span class="pj none">Belum dipegang</span>';
       const oleh = r.dikirimOleh ? (r.dikirimOleh === S.me.nama ? 'Anda' : r.dikirimOleh) : '';
       const kirimInfo = noWa(r) && !sudahKirim(r)

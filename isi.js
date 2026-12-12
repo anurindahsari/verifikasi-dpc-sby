@@ -69,6 +69,7 @@
     show('loading', true);
     try {
       rows = (await api('pengurus.list', { k: kunci })).rows;
+      rows.forEach(r => { r.usaha = tanpaPecahan(r.usaha); });
       isiFilter(); render(); view('v-list');
     } catch (e) { $('gagal-p').textContent = e.message; view('v-gagal'); }
     finally { show('loading', false); }

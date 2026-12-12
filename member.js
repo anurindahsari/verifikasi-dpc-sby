@@ -35,7 +35,9 @@
     return k;
   }
 
+  function bersihkan(d) { if (d) { d.usaha = tanpaPecahan(d.usaha); if (d.baru && d.baru.usaha) d.baru.usaha = tanpaPecahan(d.baru.usaha); } return d; }
   function terima(r) {
+    bersihkan(r.data); (r.grup || []).forEach(bersihkan);
     if (r.grup && r.grup.length) grup = r.grup;
     if (r.data) {
       data = r.data;
@@ -174,6 +176,7 @@
     loading(true);
     try {
       const r = await api('member.open', { t: token });
+      bersihkan(r.data); (r.grup || []).forEach(bersihkan);
       grup = r.grup && r.grup.length ? r.grup : [r.data];
       data = r.data;
       if (banyak()) renderList(); else renderData();

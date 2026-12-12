@@ -214,3 +214,5 @@ select{max-width:100%;min-width:0;text-overflow:ellipsis}
 /* tombol aksi tidak boleh menyempitkan kolom isi */
 .row{grid-template-columns:minmax(0,1fr) minmax(0,auto)}
 .row .btns{max-width:380px}
+
+.pecahan{display:inline-block;background:#F4EBFF;color:#6941C6;border-radius:6px;padding:0 6px;font-weight:600}
