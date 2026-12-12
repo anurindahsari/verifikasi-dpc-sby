@@ -13,7 +13,7 @@
 
   const FIELDS = [
     ['usaha', 'Nama badan usaha'],
-    ['nama', 'Nama anggota (pemilik / penanggung jawab)'],
+    ['nama', 'Nama pemilik (sesuai akta perusahaan terbaru)'],
     ['alamat', 'Alamat usaha'],
     ['telp', 'No. telepon / WhatsApp'],
     ['email', 'Alamat <i>email</i>']
@@ -145,7 +145,7 @@
       usaha: $('e-usaha').value.trim(), nama: $('e-nama').value.trim(), alamat: $('e-alamat').value.trim(),
       telp: $('e-telp').value.trim(), email: $('e-email').value.trim(), catatan: $('e-catatan').value.trim()
     };
-    if (!d.usaha || !d.nama || !d.alamat || !d.telp) { err('edit-err', 'Nama badan usaha, nama anggota, alamat, dan nomor telepon wajib diisi.'); return; }
+    if (!d.usaha || !d.nama || !d.alamat || !d.telp) { err('edit-err', 'Nama badan usaha, nama pemilik, alamat, dan nomor telepon wajib diisi.'); return; }
     if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { err('edit-err', 'Alamat email belum benar.'); return; }
     err('edit-err');
     $('b-kirim').disabled = true;

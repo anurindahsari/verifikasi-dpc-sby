@@ -187,7 +187,7 @@
       const grp = r.grup ? '<div class="grp">Nomor ini terdaftar untuk ' + r.grup.length + ' badan usaha · 1 pesan untuk semua</div>' : '';
       const isi = '<div>' + kirimInfo + '<h3>' + esc(r.usaha) + stBadge(r) + pjTag + '</h3>' +
         '<div class="meta">' + meta + '</div>' +
-        '<div class="who">' + (r.nama ? esc(r.nama) : '<span style="color:var(--muted)">Nama penerima kosong</span>') + ' · ' +
+        '<div class="who">' + (r.nama ? esc(r.nama) : '<span style="color:var(--muted)">Nama pemilik kosong</span>') + ' · ' +
         (r.wa ? esc(fmtHp(r.wa)) : '<span class="bad">Nomor WA kosong</span>') + '</div>' + grp + kr +
         (info.length ? '<div class="meta">' + esc(info.join(' · ')) + '</div>' : '') + '</div>';
       return '<div class="row' + rowCls + (S.sel.has(r.id) ? ' sel' : '') + '" data-id="' + r.id + '">' +
@@ -303,7 +303,7 @@
   });
 
   /* ---------- tinjau koreksi ---------- */
-  const KOLOM = [['usaha', 'Nama badan usaha'], ['nama', 'Nama anggota'], ['alamat', 'Alamat usaha'], ['telp', 'No. telepon'], ['email', 'Alamat <i>email</i>']];
+  const KOLOM = [['usaha', 'Nama badan usaha'], ['nama', 'Nama pemilik'], ['alamat', 'Alamat usaha'], ['telp', 'No. telepon'], ['email', 'Alamat <i>email</i>']];
   function bukaReview(r) {
     S.cur = r; err('review-err'); $('rv-alasan').value = '';
     $('m-review-sub').textContent = r.usaha + ' · dikirim ' + (r.dijawab || '');
