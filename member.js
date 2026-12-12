@@ -13,7 +13,7 @@
 
   const FIELDS = [
     ['usaha', 'Nama badan usaha'],
-    ['nama', 'Nama pemilik (sesuai akta perusahaan terbaru)'],
+    ['nama', 'Nama pemilik (<i>owner</i>) sesuai akta perubahan terbaru'],
     ['alamat', 'Alamat usaha'],
     ['telp', 'No. telepon / WhatsApp'],
     ['email', 'Alamat <i>email</i>']
@@ -23,6 +23,17 @@
     : d.status === 'Ada koreksi' ? ['Perbaikan terkirim', 'b-koreksi']
     : d.status === 'Ditolak' ? ['Perlu dicek ulang', 'b-tolak'] : ['Belum dicek', 'b-belum'];
   const banyak = () => grup.length > 1;
+  const EMAIL_OK = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim());
+  // data lengkap & valid: 5 kolom terisi, telepon min. 9 digit, email berformat benar
+  function kurangData(d) {
+    const k = [];
+    if (!String(d.usaha || '').trim()) k.push('nama badan usaha');
+    if (!String(d.nama || '').trim()) k.push('nama pemilik');
+    if (!String(d.alamat || '').trim()) k.push('alamat usaha');
+    if (String(d.telp || '').replace(/\D/g, '').length < 9) k.push('nomor telepon');
+    if (!EMAIL_OK(d.email)) k.push('alamat email');
+    return k;
+  }
 
   function terima(r) {
     if (r.grup && r.grup.length) grup = r.grup;
@@ -62,9 +73,16 @@
     const src = data.baru || data;
     $('d-fields').innerHTML = FIELDS.map(([k, label]) => {
       const v = src[k];
+      const salah = v && k === 'email' && !EMAIL_OK(v);
       return '<div class="f"><dt>' + label + '</dt>' +
-        (v ? '<dd>' + esc(v) + '</dd>' : '<dd class="empty">Belum diisi</dd>') + '</div>';
+        (!v ? '<dd class="empty">Belum diisi — wajib dilengkapi</dd>' : salah ? '<dd class="empty">' + esc(v) + ' (format belum benar)</dd>' : '<dd>' + esc(v) + '</dd>') + '</div>';
     }).join('');
+    const kur = kurangData(data);
+    $('b-benar').disabled = kur.length > 0;
+    $('b-perbaiki').textContent = kur.length ? 'Lengkapi / perbaiki data' : 'Ada yang perlu diperbaiki';
+    $('d-kurang').innerHTML = kur.length ? '<b>Data belum lengkap atau belum valid:</b> ' + esc(kur.join(', ')).replace('email', '<i>email</i>') +
+      '. Tombol <b>Data sudah benar</b> baru bisa ditekan setelah semua data terisi. Tekan <b>Lengkapi / perbaiki data</b>.' : '';
+    show('d-kurang', kur.length > 0);
     const st = $('d-status');
     st.className = 'alert';
     if (data.status === 'Dikonfirmasi' || data.status === 'Disetujui') {
@@ -115,6 +133,7 @@
 
   $('b-benar').addEventListener('click', async () => {
     err('data-err');
+    if (kurangData(data).length) { renderData(); return; }
     $('b-benar').disabled = $('b-perbaiki').disabled = true;
     try {
       terima(await api('member.confirm', { t: token, id: data.id }));
@@ -122,7 +141,8 @@
     } catch (e) {
       err('data-err', e.message);
     } finally {
-      $('b-benar').disabled = $('b-perbaiki').disabled = false;
+      $('b-perbaiki').disabled = false;
+      $('b-benar').disabled = kurangData(data).length > 0;
     }
   });
 
@@ -145,8 +165,8 @@
       usaha: $('e-usaha').value.trim(), nama: $('e-nama').value.trim(), alamat: $('e-alamat').value.trim(),
       telp: $('e-telp').value.trim(), email: $('e-email').value.trim(), catatan: $('e-catatan').value.trim()
     };
-    if (!d.usaha || !d.nama || !d.alamat || !d.telp) { err('edit-err', 'Nama badan usaha, nama pemilik, alamat, dan nomor telepon wajib diisi.'); return; }
-    if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { err('edit-err', 'Alamat email belum benar.'); return; }
+    const kur = kurangData(d);
+    if (kur.length) { err('edit-err', 'Semua data wajib diisi dengan benar. Belum lengkap / belum valid: ' + kur.join(', ') + '.'); return; }
     err('edit-err');
     $('b-kirim').disabled = true;
     try {
