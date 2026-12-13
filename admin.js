@@ -194,7 +194,7 @@
           (r.dikirim ? ' · ' + esc(r.dikirim) + (hariLalu(r.dikirim) ? ' (' + esc(hariLalu(r.dikirim)) + ')' : '') : '') + '</div>'
         : '<div class="ktag belum">● BELUM ADA YANG MENGIRIM</div>';
       const kr = (kurang(r).length ? '<div class="kurang">Data belum lengkap: ' + esc(kurang(r).join(', ')) + '</div>' : '') +
-        (r.emailDefault ? '<div class="kurang">Email default SPBU' + (r.email ? ' (' + esc(r.email) + ')' : '') + ': anggota wajib mengganti dengan email aktif</div>' : '');
+        (r.emailDefault ? '<div class="kurang">Email default SPBU' + (r.email ? ' (' + esc(r.email) + ')' : '') + ' · catatan admin, tidak ditampilkan ke anggota</div>' : '');
       const rowCls = noWa(r) && !sudahKirim(r) ? ' k-nowa' : sudahKirim(r) ? ' k-sudah' : ' k-belum';
       if (milikLain(r)) {
         const isiL = '<div>' + kirimInfo + '<h3>' + esc(r.usaha) + stBadge(r) + pjTag + '</h3>' + '<div class="meta">' + meta + '</div>' + kr + '</div>';
